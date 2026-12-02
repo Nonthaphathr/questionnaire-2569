@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'admin@questionnaire-2569.app';
+    }
+    function ratings(l) {
+      return l is list && l.size() == 25 && l.hasOnly([1, 2, 3, 4, 5]);
+    }
+
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /responses/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['createdAt','position','gender','age','education','experience','schoolSize','ei','tw'])
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.position in ['ผู้บริหาร','ครู']
+                    && request.resource.data.gender in ['ชาย','หญิง']
+                    && request.resource.data.schoolSize in ['เล็ก','กลาง','ใหญ่','ใหญ่พิเศษ']
+                    && ratings(request.resource.data.ei)
+                    && ratings(request.resource.data.tw);
+      allow read, delete: if isAdmin();
+    }
+
+    match /respondents/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name','school','createdAt'])
+                    && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+                    && request.resource.data.school is string && request.resource.data.school.size() > 0 && request.resource.data.school.size() <= 120
+                    && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
+    }
+  }
+}
