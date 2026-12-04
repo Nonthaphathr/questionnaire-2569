@@ -93,6 +93,39 @@ table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{padding:7px 10p
 .tg{position:relative;width:52px;height:30px;flex:none}.tg input{opacity:0;width:100%;height:100%;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
 .tg i{position:absolute;inset:0;background:#cbd5e1;border-radius:99px;transition:.2s}.tg i:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
 .tg input:checked+i{background:var(--pri)}.tg input:checked+i:after{left:25px}
+/* animation ส่งคำตอบ */
+.fx{position:fixed;inset:0;z-index:120;background:rgba(15,23,42,.42);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.fx.on{opacity:1;pointer-events:auto}
+.fx .bx{background:#fff;border-radius:22px;padding:26px 36px;text-align:center;min-width:230px;box-shadow:0 20px 50px rgba(15,23,42,.25);transform:translateY(10px) scale(.96);transition:transform .3s}
+.fx.on .bx{transform:none}
+.spin{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;border:5px solid var(--pri-l);border-top-color:var(--pri);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.okc{width:68px;height:68px;margin:0 auto 10px;display:block}
+.okc circle{fill:none;stroke:var(--pri-l);stroke-width:5}
+.okc .rg{stroke:var(--pri);stroke-dasharray:176;stroke-dashoffset:176;animation:dr .5s ease forwards}
+.okc path{fill:none;stroke:var(--pri);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:50;stroke-dashoffset:50;animation:dr .35s .4s ease forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.fadein{animation:fi .45s ease both}
+@keyframes fi{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.thanks .ic{animation:pop .6s ease both}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+/* dashboard / scan */
+.bd{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;color:#fff;font-weight:600;white-space:nowrap}
+details>summary{cursor:pointer;padding:6px 0}
+textarea.f{width:100%;font:inherit;padding:10px 14px;border:2px solid var(--line);border-radius:12px;margin-top:6px;resize:vertical}
+.rv{border:1px solid var(--line);box-shadow:none}
+.rvdemo{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}
+.rvdemo label{font-size:.85rem;font-weight:600;display:block;padding:6px;border-radius:10px}
+.rvdemo select{display:block;width:100%;font:inherit;padding:6px;border-radius:8px;border:2px solid var(--line);margin-top:3px}
+.rvdemo label.warn,.ar.warn{background:#fef9c3}
+.rvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:2px 14px;margin-top:6px}
+.ar{display:flex;align-items:center;gap:4px;padding:2px 6px;border-radius:8px;font-size:.85rem}
+.ar .an{width:50px;color:var(--mut)}
+.ar label{position:relative}.ar label input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.ar label span{display:block;width:30px;text-align:center;border:2px solid var(--line);border-radius:8px;background:#fff}
+.ar input:checked+span{background:var(--pri);border-color:var(--pri);color:#fff}
+.ar .ac{font-size:.75rem;color:#b45309;margin-left:4px}
 </style>
 </head>
 <body>
@@ -146,7 +179,7 @@ table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{padding:7px 10p
       <div class="legend" id="leg3"></div>
       <div id="items3"></div>
     </div>
-    <div class="submitbar"><button class="btn" id="btnSubmit">ส่งแบบสอบถาม</button></div>
+    <div class="submitbar"><button class="btn sec" id="btnClear" type="button">ล้างคำตอบ</button><button class="btn" id="btnSubmit">ส่งแบบสอบถาม</button></div>
   </section>
 
   <!-- ===== ขอบคุณ ===== -->
@@ -158,7 +191,7 @@ table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{padding:7px 10p
     </div>
     <div class="card hidden" id="idCard">
       <h2>ข้อมูลผู้ตอบแบบสอบถาม</h2>
-      <p class="mut">เพื่อให้ผู้วิจัยตรวจสอบและติดตามว่ามีผู้ตอบครบตามกลุ่มเป้าหมายแล้ว ขอความกรุณากรอกชื่อ–สกุลและโรงเรียน (ข้อมูลนี้เก็บแยกจากคำตอบ ไม่เชื่อมโยงกับคำตอบรายข้อ)</p>
+      <p class="mut" id="idNote"></p>
       <label class="f" for="idName">ชื่อ – สกุล</label>
       <input type="text" id="idName" autocomplete="name" placeholder="เช่น นางสาวสมหญิง ใจดี">
       <label class="f" for="idSchool">โรงเรียน</label>
@@ -166,11 +199,13 @@ table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{padding:7px 10p
       <div class="center" style="margin-top:16px"><button class="btn" id="btnId">บันทึกข้อมูล</button></div>
     </div>
     <div class="card center hidden" id="idDone"><p>✅ บันทึกชื่อ–สกุลและโรงเรียนเรียบร้อยแล้ว ขอบคุณครับ/ค่ะ</p></div>
+    <p class="center mut"><a id="lnkNew" style="cursor:pointer;text-decoration:underline">เริ่มตอบแบบสอบถามชุดใหม่บนเครื่องนี้</a></p>
   </section>
 
   <footer>© แบบสอบถามเพื่อการวิจัย · นนทพัทธ์ หิรัญเรือง · <a id="lnkAdmin">ผู้ดูแลระบบ</a></footer>
 </div>
 
+<div class="fx" id="fx" aria-live="polite"><div class="bx" id="fxBox"></div></div>
 <!-- Modal login -->
 <div class="modal hidden" id="mLogin"><form class="box" id="fLogin">
   <h2>เข้าสู่ระบบผู้ดูแล</h2>
@@ -183,7 +218,7 @@ table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{padding:7px 10p
 <!-- Admin -->
 <div class="admin hidden" id="admin">
   <div class="head"><h2>🔧 ผู้ดูแลระบบ · ผลแบบสอบถาม</h2><button class="btn sm" id="btnExport">⬇ ส่งออก .xlsx</button><button class="btn sm sec" id="btnLogout">ออก</button></div>
-  <div class="tabs" id="tabs"><button data-t="sum" class="on">สรุป</button><button data-t="ans">คำตอบ</button><button data-t="who">รายชื่อผู้ตอบ</button><button data-t="set">ตั้งค่า</button></div>
+  <div class="tabs" id="tabs"><button data-t="sum" class="on">สรุป</button><button data-t="dash">แดชบอร์ดความเชื่อมั่น</button><button data-t="ans">คำตอบ</button><button data-t="who">รายชื่อผู้ตอบ</button><button data-t="set">ตั้งค่า</button></div>
   <div class="pane" id="pane"></div>
 </div>
 
@@ -284,14 +319,18 @@ const LV = {5:'มากที่สุด',4:'มาก',3:'ปานกลา�
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(m,ms=2600){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
-function show(id){['vIntro','vForm','vThanks'].forEach(x=>$('#'+x).classList.toggle('hidden',x!==id));window.scrollTo(0,0)}
+let stage='intro';
+function show(id){stage={vIntro:'intro',vForm:'form',vThanks:'thanks'}[id];['vIntro','vForm','vThanks'].forEach(x=>{const e=$('#'+x);e.classList.toggle('hidden',x!==id);if(x===id){e.classList.remove('fadein');void e.offsetWidth;e.classList.add('fadein')}});window.scrollTo(0,0)}
 
 /* ====== Firebase ====== */
 firebase.initializeApp(FB_CONFIG);
 const auth = firebase.auth(), db = firebase.firestore();
-let settings = {askIdentity:true, acceptResponses:true};
+const DEFAULT_NOTE='รบกวนท่านผู้ตอบแบบสอบถามบนช่องทางออนไลน์ได้กรอกชื่อ-สกุล และโรงเรียน เพื่อสะดวกในการติดตามข้อมูล Try out ของผู้วิจัย';
+let settings = {askIdentity:true, acceptResponses:true, identityNote:DEFAULT_NOTE};
+function applyNote(){const n=settings.identityNote??DEFAULT_NOTE;$('#idNote').textContent=n;$('#idNote').classList.toggle('hidden',!String(n).trim())}
 async function loadSettings(){
   try{const d=await db.collection('settings').doc('app').get(); if(d.exists) settings={...settings,...d.data()};}catch(e){console.warn('settings',e)}
+  applyNote();
   $('#closedMsg').classList.toggle('hidden',settings.acceptResponses!==false);
   $('#btnStart').classList.toggle('hidden',settings.acceptResponses===false);
 }
@@ -331,7 +370,12 @@ function init(){
     if(e.target.matches('.scale input')) e.target.closest('.item').classList.add('touched');
     if(e.target.matches('#demo input')) e.target.closest('.q').classList.remove('err');
     if($('#vForm').classList.contains('hidden')===false) progress();
+    queueSave();
   });
+  document.addEventListener('input',e=>{if(e.target.matches('#idName,#idSchool'))queueSave()});
+  window.addEventListener('pagehide',flushSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()});
+  $('#btnClear').onclick=()=>{if(!confirm('ล้างคำตอบทั้งหมดที่กรอกไว้และเริ่มใหม่?'))return;clearDraft();location.reload()};
+  $('#lnkNew').onclick=()=>{clearDraft();location.reload()};
   $('#btnStart').onclick=()=>{show('vForm');progress()};
   $('#btnSubmit').onclick=submit;
   $('#btnId').onclick=saveId;
@@ -341,8 +385,40 @@ function init(){
   $('#btnLogout').onclick=logout;
   $('#btnExport').onclick=exportXlsx;
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('#tabs').children].forEach(x=>x.classList.toggle('on',x===b));adminTab=b.dataset.t;renderPane()};
-  loadSettings();
+  applyNote();restoreDraft();
+  loadSettings().then(refreshThanks);
 }
+
+/* ====== บันทึกร่างอัตโนมัติ (รีเฟรชแล้วคำตอบไม่หาย) ====== */
+const DRAFT_KEY='q2569_draft_v1';
+let saveT=null;
+function readDraft(){try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');if(d&&d.v===1&&Date.now()-d.t<7*864e5)return d}catch(e){}return null}
+function writeDraft(d){try{if(d)localStorage.setItem(DRAFT_KEY,JSON.stringify(d));else localStorage.removeItem(DRAFT_KEY)}catch(e){}}
+function clearDraft(){clearTimeout(saveT);writeDraft(null)}
+function snapshot(){
+  const demo={};DEMO.forEach(q=>{const c=document.querySelector(`input[name=${q.k}]:checked`);if(c)demo[q.k]=c.value});
+  const v=n=>{const c=document.querySelector(`input[name=${n}]:checked`);return c?+c.value:5};
+  return {v:1,stage:'form',demo,ei:Array.from({length:25},(_,i)=>v('ei'+(i+1))),tw:Array.from({length:25},(_,i)=>v('tw'+(i+1))),touched:[...document.querySelectorAll('.item.touched')].map(e=>e.id),t:Date.now()};
+}
+function flushSave(){
+  clearTimeout(saveT);saveT=null;
+  if(stage==='form')writeDraft(snapshot());
+  else if(stage==='thanks'){const d=readDraft();if(d&&d.stage==='thanks'){d.idName=$('#idName').value;d.idSchool=$('#idSchool').value;d.t=Date.now();writeDraft(d)}}
+}
+function queueSave(){clearTimeout(saveT);saveT=setTimeout(flushSave,250)}
+function setRadio(name,val){const r=[...document.querySelectorAll(`input[name=${name}]`)].find(x=>x.value===String(val));if(r)r.checked=true}
+function restoreDraft(){
+  const d=readDraft();if(!d)return;
+  if(d.stage==='form'){
+    DEMO.forEach(q=>{if(d.demo&&d.demo[q.k])setRadio(q.k,d.demo[q.k])});
+    d.ei.forEach((x,i)=>setRadio('ei'+(i+1),x));d.tw.forEach((x,i)=>setRadio('tw'+(i+1),x));
+    (d.touched||[]).forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('touched')});
+    show('vForm');progress();setTimeout(()=>toast('กู้คืนคำตอบที่บันทึกไว้อัตโนมัติแล้ว',3200),300);
+  }else if(d.stage==='thanks'){
+    $('#idName').value=d.idName||'';$('#idSchool').value=d.idSchool||'';show('vThanks');
+  }
+}
+function refreshThanks(){if(stage==='thanks')$('#idCard').classList.toggle('hidden',settings.askIdentity===false)}
 
 /* ====== ส่งคำตอบ ====== */
 let sending=false;
@@ -357,20 +433,115 @@ async function submit(){
     position:val('position'),gender:val('gender'),age:val('age'),education:val('education'),experience:val('experience'),schoolSize:val('schoolSize'),
     ei:Array.from({length:25},(_,i)=>+val('ei'+(i+1))),tw:Array.from({length:25},(_,i)=>+val('tw'+(i+1)))};
   sending=true;$('#btnSubmit').disabled=true;$('#btnSubmit').textContent='กำลังส่ง…';
+  const fx=$('#fx'),box=$('#fxBox'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  box.innerHTML='<div class="spin"></div><b>กำลังส่งคำตอบ…</b>';fx.classList.add('on');
+  const t0=Date.now();
   try{
     await db.collection('responses').add(data);
+    clearDraft();
+    await sleep(Math.max(0,700-(Date.now()-t0)));
+    box.innerHTML='<svg class="okc" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="rg" cx="32" cy="32" r="28" transform="rotate(-90 32 32)"/><path d="M20 33 L29 42 L45 24"/></svg><b>ส่งเรียบร้อยแล้ว</b>';
+    await sleep(1150);
+    fx.classList.remove('on');
+    if(settings.askIdentity!==false)writeDraft({v:1,stage:'thanks',t:Date.now()});
     $('#idCard').classList.toggle('hidden',settings.askIdentity===false);
     show('vThanks');
-  }catch(e){console.error(e);toast('ส่งไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');$('#btnSubmit').disabled=false;$('#btnSubmit').textContent='ส่งแบบสอบถาม';sending=false}
+  }catch(e){console.error(e);fx.classList.remove('on');toast('ส่งไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');$('#btnSubmit').disabled=false;$('#btnSubmit').textContent='ส่งแบบสอบถาม';}
+  sending=false;
 }
 async function saveId(){
   const name=$('#idName').value.trim(),school=$('#idSchool').value.trim();
   if(!name||!school){toast('กรุณากรอกชื่อ–สกุลและโรงเรียน');return}
   $('#btnId').disabled=true;
   try{await db.collection('respondents').add({name,school,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    $('#idCard').classList.add('hidden');$('#idDone').classList.remove('hidden')}
+    clearDraft();$('#idCard').classList.add('hidden');$('#idDone').classList.remove('hidden')}
   catch(e){console.error(e);toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง');$('#btnId').disabled=false}
 }
+
+/*OMR-START*/
+function otsuT(g){const h=new Uint32Array(256);for(let i=0;i<g.length;i++)h[g[i]]++;const tot=g.length;let sA=0;for(let i=0;i<256;i++)sA+=i*h[i];let wB=0,sB=0,best=0,T=128;for(let t=0;t<256;t++){wB+=h[t];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=t*h[t];const mB=sB/wB,mF=(sA-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;T=t}}return T}
+function hRun(ink,w,y){let best=0,bs=0,be=0,cs=-1,gap=0,last=-1;const o=y*w;for(let x=0;x<w;x++){if(ink[o+x]){if(cs<0)cs=x;last=x;gap=0}else if(cs>=0){gap++;if(gap>3){const L=last-cs+1;if(L>best){best=L;bs=cs;be=last}cs=-1;gap=0}}}if(cs>=0){const L=last-cs+1;if(L>best){best=L;bs=cs;be=last}}return [best,bs,be]}
+function clusterIdx(arr,gap){const out=[];let s=null,p=null;for(const v of arr){if(s===null)s=v;else if(v-p>gap){out.push([s,p]);s=v}p=v}if(s!==null)out.push([s,p]);return out.map(([a,b])=>({c:(a+b)/2,a,b}))}
+function inkMap(g,w,h){const T=Math.min(190,Math.max(90,otsuT(g)));const ink=new Uint8Array(w*h);for(let i=0;i<ink.length;i++)ink[i]=g[i]<T?1:0;return ink}
+function inkIn(ink,w,x0,x1,y0,y1){x0=Math.max(0,Math.round(x0));x1=Math.round(x1);y0=Math.max(0,Math.round(y0));y1=Math.round(y1);const h=ink.length/w;x1=Math.min(w,x1);y1=Math.min(h,y1);let n=0;for(let y=y0;y<y1;y++){const o=y*w;for(let x=x0;x<x1;x++)n+=ink[o+x]}return n}
+function colCov(ink,w,x0,x1,y0,y1){let n=0;for(let y=y0;y<y1;y++){const o=y*w;for(let x=x0;x<x1;x++)if(ink[o+x]){n++;break}}return n/Math.max(1,y1-y0)}
+function findTables(ink,w,h){
+  const ys=[];let xa=1e9,xb=-1;
+  for(let y=0;y<h;y++){const [L,s,e]=hRun(ink,w,y);if(L>=0.45*w){ys.push(y);if(s<xa)xa=s;if(e>xb)xb=e}}
+  const hl=clusterIdx(ys,4).map(o=>o.c),groups=[];let cur=[];
+  hl.forEach(v=>{if(cur.length&&v-cur[cur.length-1]>420){groups.push(cur);cur=[]}cur.push(v)});if(cur.length)groups.push(cur);
+  return groups.filter(g=>g.length>=3&&g[g.length-1]-g[0]>=100).map(g=>{
+    const y0=Math.round(g[0]),y1=Math.round(g[g.length-1]),H=y1-y0,xs=[];
+    for(let x=Math.max(0,xa-4);x<=Math.min(w-1,xb+4);x++){let n=0;for(let y=y0;y<=y1;y++)n+=ink[y*w+x];if(n>=0.45*H)xs.push(x)}
+    return {hl:g,vl:clusterIdx(xs,3).map(o=>o.c)};
+  });
+}
+function estSkew(g,w,h){
+  const T=Math.min(190,Math.max(90,otsuT(g))),xs=[],ys=[];let n=0;
+  for(let i=0;i<g.length;i++)if(g[i]<T)n++;
+  const st=Math.max(1,Math.floor(n/150000));let k=0;
+  for(let y=0;y<h;y++){const o=y*w;for(let x=0;x<w;x++)if(g[o+x]<T){if(k++%st===0){xs.push(x);ys.push(y)}}}
+  const score=a=>{const t=Math.tan(a*Math.PI/180),b=new Float64Array(h+w+8);for(let i=0;i<xs.length;i++){const y=Math.round(ys[i]-xs[i]*t)+w/2|0;if(y>=0&&y<b.length)b[y]++}let s=0;for(let i=0;i<b.length;i++)s+=b[i]*b[i];return s};
+  let best=0,bs=-1;for(let a=-3;a<=3.0001;a+=0.1){const v=score(a);if(v>bs){bs=v;best=a}}
+  for(let a=best-0.1;a<=best+0.1001;a+=0.02){const v=score(a);if(v>bs){bs=v;best=a}}
+  return best;
+}
+function rotateGray(g,w,h,deg){
+  const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t),cx=w/2,cy=h/2,o=new Uint8Array(w*h).fill(255);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=x-cx,dy=y-cy,sx=Math.round(cx+dx*c-dy*s),sy=Math.round(cy+dx*s+dy*c);if(sx>=0&&sx<w&&sy>=0&&sy<h)o[y*w+x]=g[sy*w+sx]}
+  return o;
+}
+function deskewGray(g,w,h){const a=estSkew(g,w,h);return Math.abs(a)<0.08?{g,angle:0}:{g:rotateGray(g,w,h,a),angle:a}}
+function omrPage(g,w,h){
+  const ink=inkMap(g,w,h),ts=findTables(ink,w,h),rows=[];let rate=false,demo=null;
+  for(const t of ts){
+    if(t.vl.length>=6){
+      rate=true;const bx=t.vl.slice(-6);
+      for(let i=0;i<t.hl.length-1;i++){
+        const ya=Math.round(t.hl[i]),yb=Math.round(t.hl[i+1]);if(yb-ya<22)continue;
+        let cov=0;for(let j=1;j<=4;j++)cov+=colCov(ink,w,Math.round(bx[j])-2,Math.round(bx[j])+3,ya+4,yb-3);
+        if(cov/4<0.6)continue;
+        const c=[];for(let j=0;j<5;j++)c.push(inkIn(ink,w,bx[j]+5,bx[j+1]-4,ya+5,yb-4));
+        rows.push({c,y:ya,yb,bx});
+      }
+    }else if(t.hl.length>=7)demo=t.hl;
+  }
+  if(rate)return {kind:'rate',rows,ink};
+  if(demo)return {kind:'table',hl:demo,ink};
+  return {kind:'none',ink};
+}
+function decideRow(c){
+  if(c.filter(v=>v>=45).length>=4)return {hdr:true};
+  const o=c.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]),b=o[0][0],s=o[1][0];
+  if(b<20)return {v:null,conf:'none'};
+  let conf='ok';if(b<45)conf='weak';else if(s>=45&&s>=0.45*b)conf='multi';
+  return {v:5-o[0][1],conf};
+}
+const DEMO_VALS=[['ผู้บริหาร','ครู'],['ชาย','หญิง'],['ต่ำกว่า 30 ปี','30 – 39 ปี','40 – 49 ปี','50 ปีขึ้นไป'],['ปริญญาตรี','ปริญญาโท','ปริญญาเอก'],['ต่ำกว่า 10 ปี','10 – 20 ปี','มากกว่า 20 ปี'],['เล็ก','กลาง','ใหญ่','ใหญ่พิเศษ']];
+function bracketPairs(ink,w,ya,yb){
+  const st=[];
+  for(let x=0;x<w;x++){let run=0;for(let y=ya+3;y<=yb-2;y++){if(y<yb-2&&ink[y*w+x])run++;else{if(run>=27&&run<=46)st.push({x,y0:y-run,y1:y});run=0}}}
+  const gs=[];for(const s of st){const L=gs.find(g=>s.x-g.x1<=2&&s.x>=g.x1&&Math.abs(s.y0-g.y0)<=4);if(L){L.x1=s.x}else gs.push({x0:s.x,x1:s.x,y0:s.y0,y1:s.y1})}
+  gs.forEach(g=>g.c=(g.x0+g.x1)/2);
+  const used=new Set(),pairs=[];
+  gs.sort((a,b)=>a.x0-b.x0);
+  gs.forEach((A,i)=>{if(used.has(i))return;for(let j=i+1;j<gs.length;j++){const B=gs[j];if(used.has(j))continue;const d=B.c-A.c;if(d>=28&&d<=42&&Math.abs(B.y0-A.y0)<=4){used.add(i);used.add(j);pairs.push({xl:A.c,xr:B.c,y0:A.y0,y1:A.y1});break}}});
+  pairs.sort((a,b)=>(Math.abs(a.y0-b.y0)>12?a.y0-b.y0:a.xl-b.xl));
+  return pairs;
+}
+function matchDemo(ink,w,hl){
+  const H=hl.slice(-8);if(H.length<8)return DEMO_VALS.map(()=>({v:null,conf:'none'}));
+  return DEMO_VALS.map((vals,qi)=>{
+    const p=bracketPairs(ink,w,Math.round(H[1+qi]),Math.round(H[2+qi]));
+    if(p.length!==vals.length)return {v:null,conf:'none'};
+    const cnt=p.map(b=>inkIn(ink,w,b.xl+7,b.xr-7,b.y0+6,b.y1-6));
+    const o=cnt.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+    if(o[0][0]<30)return {v:null,conf:'none'};
+    const conf=o[1][0]>=0.5*o[0][0]?'multi':(o[0][0]<60?'weak':'ok');
+    return {v:vals[o[0][1]],conf};
+  });
+}
+/*OMR-END*/
 
 /* ====== Admin ====== */
 let adminTab='sum',RES=[],WHO=[];
@@ -400,6 +571,7 @@ function count(k){const m={};RES.forEach(r=>m[r[k]]=(m[r[k]]||0)+1);return m}
 function dimStats(groups,key){let o=0;return groups.map(([g,it])=>{const idx=it.map((_,i)=>o+i);o+=it.length;const all=RES.flatMap(r=>idx.map(i=>r[key][i]));const m=mean(all);return [g,m,lvl(m)]})}
 function renderPane(){
   const P=$('#pane');
+  if(adminTab==='dash'){renderDash(P);return}
   if(adminTab==='sum'){
     const pos=count('position'),sz=count('schoolSize');
     const rows=(arr)=>arr.map(([g,m,l])=>`<tr><td>${g}</td><td>${m.toFixed(2)}</td><td>${l}</td></tr>`).join('');
@@ -419,11 +591,23 @@ function renderPane(){
   }else{
     P.innerHTML=`<div class="card"><h2>ตั้งค่า</h2>
       <div class="sw"><div><b>ขอชื่อ–สกุลและโรงเรียนหลังส่งแบบสอบถาม</b><div class="mut">แสดงช่องกรอกในหน้าขอบคุณ (ใช้ตรวจสอบและติดตามผู้ตอบ)</div></div><label class="tg"><input type="checkbox" id="stId" ${settings.askIdentity!==false?'checked':''}><i></i></label></div>
+      <div class="sw" style="display:block"><b>ข้อความอธิบายในหน้ากรอกชื่อ–สกุลและโรงเรียน</b><div class="mut">แสดงเหนือช่องกรอกหลังผู้ตอบส่งแบบสอบถาม (เว้นว่างไว้ = ไม่แสดงข้อความ)</div>
+        <textarea class="f" id="stNote" rows="3">${esc(settings.identityNote??DEFAULT_NOTE)}</textarea>
+        <div style="text-align:right;margin-top:4px"><button class="btn sm sec" type="button" id="btnNoteDef">ใช้ข้อความค่าเริ่มต้น</button></div></div>
       <div class="sw"><div><b>เปิดรับคำตอบ</b><div class="mut">ปิดเมื่อเก็บข้อมูลครบแล้ว ผู้เข้าลิงก์จะเห็นข้อความปิดรับ</div></div><label class="tg"><input type="checkbox" id="stOpen" ${settings.acceptResponses!==false?'checked':''}><i></i></label></div>
-      <div class="center" style="margin-top:14px"><button class="btn" id="btnSaveSet">บันทึกการตั้งค่า</button></div></div>`;
+      <div class="center" style="margin-top:14px"><button class="btn" id="btnSaveSet">บันทึกการตั้งค่า</button></div></div>
+      <div class="card" id="scanCard"><h2>📄 สแกนแบบสอบถามกระดาษ แล้วนำเข้าข้อมูล</h2>
+        <p class="mut">ใช้กับแบบสอบถามฉบับ v.2 ที่ผู้ตอบทำเครื่องหมาย ✓ แล้ว ระบบอ่านเครื่องหมายใน “ตอนที่ 1” (6 ข้อ) และตารางคำตอบ 50 ข้อ จากนั้นแสดงให้ตรวจแก้ก่อนนำเข้า ประมวลผลในเบราว์เซอร์ของท่านเอง ไม่ส่งภาพออกไปที่ใด</p>
+        <ul class="mut" style="margin:.3em 0 .8em;padding-left:1.2em"><li>รองรับไฟล์ภาพ (JPG/PNG) และ PDF เลือกได้หลายไฟล์พร้อมกัน</li><li>สแกนแนวตั้ง A4 ความละเอียด 150 dpi ขึ้นไป พิมพ์ไม่ย่อขยาย (ภาพเอียงเล็กน้อยระบบปรับให้เอง)</li><li>หนึ่งไฟล์มีหลายคนได้ ระบบแยกผู้ตอบเมื่อพบหน้าตอนที่ 1 หรือครบ 50 ข้อ</li></ul>
+        <input type="file" id="scanFiles" multiple accept="image/*,application/pdf" style="max-width:100%">
+        <div style="margin-top:10px"><button class="btn" id="btnScan">เริ่มอ่าน</button></div>
+        <div id="scanLog" class="note hidden" style="max-height:170px;overflow:auto"></div>
+        <div id="scanOut"></div></div>`;
+    $('#btnNoteDef').onclick=()=>{$('#stNote').value=DEFAULT_NOTE};
     $('#btnSaveSet').onclick=async()=>{
-      const v={askIdentity:$('#stId').checked,acceptResponses:$('#stOpen').checked};
-      try{await db.collection('settings').doc('app').set(v,{merge:true});settings={...settings,...v};toast('บันทึกการตั้งค่าแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}};
+      const v={askIdentity:$('#stId').checked,acceptResponses:$('#stOpen').checked,identityNote:$('#stNote').value.trim()};
+      try{await db.collection('settings').doc('app').set(v,{merge:true});settings={...settings,...v};applyNote();toast('บันทึกการตั้งค่าแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}};
+    bindScan();
   }
 }
 $('#pane')&&document.addEventListener('click',async e=>{
@@ -432,6 +616,148 @@ $('#pane')&&document.addEventListener('click',async e=>{
   if(!confirm('ยืนยันการลบรายการนี้? (ลบแล้วกู้คืนไม่ได้)'))return;
   try{await db.collection(col).doc(id).delete();if(col==='responses')RES=RES.filter(x=>x.id!==id);else WHO=WHO.filter(x=>x.id!==id);renderPane();toast('ลบแล้ว')}catch(err){toast('ลบไม่สำเร็จ: '+err.message)}
 });
+/* ====== สถิติความเชื่อมั่น ====== */
+const sum=a=>a.reduce((x,y)=>x+y,0);
+function varS(a){const n=a.length;if(n<2)return NaN;const m=mean(a);return a.reduce((s,x)=>s+(x-m)*(x-m),0)/(n-1)}
+const sdev=a=>{const v=varS(a);return v>=0?Math.sqrt(v):NaN};
+function corr(x,y){const n=x.length;if(n<3)return NaN;const mx=mean(x),my=mean(y);let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){const a=x[i]-mx,b=y[i]-my;sxy+=a*b;sxx+=a*a;syy+=b*b}return sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):NaN}
+function cronbach(M){const n=M.length,k=n?M[0].length:0;if(n<2||k<2)return NaN;const vt=varS(M.map(sum));if(!(vt>0))return NaN;let sv=0;for(let j=0;j<k;j++)sv+=varS(M.map(r=>r[j]));return k/(k-1)*(1-sv/vt)}
+function itemStats(M){const k=M.length?M[0].length:0,tot=M.map(sum);return Array.from({length:k},(_,j)=>{const col=M.map(r=>r[j]);return {m:mean(col),s:sdev(col),r:corr(col,M.map((r,i)=>tot[i]-r[j])),ad:cronbach(M.map(r=>r.filter((_,q)=>q!==j)))}})}
+function splitHalf(M){const r=corr(M.map(x=>sum(x.filter((_,i)=>i%2===0))),M.map(x=>sum(x.filter((_,i)=>i%2===1))));return r>-1?2*r/(1+r):NaN}
+const aLvl=a=>isNaN(a)?['ไม่มีค่า','#94a3b8']:a>=.9?['สูงมาก','#0f766e']:a>=.8?['สูง','#16a34a']:a>=.7?['ยอมรับได้','#65a30d']:a>=.6?['ค่อนข้างต่ำ','#d97706']:['ต่ำ','#dc2626'];
+const f3=x=>isNaN(x)?'–':x.toFixed(3),f2=x=>isNaN(x)?'–':x.toFixed(2);
+function reliability(R){
+  const M={ei:R.map(r=>r.ei),tw:R.map(r=>r.tw),all:R.map(r=>[...r.ei,...r.tw])};
+  const dims=[];
+  [['ei','EI',EI],['tw','TW',TW]].forEach(([k,ab,G])=>{let o=0;G.forEach(([g,it])=>{const sub=R.map(r=>r[k].slice(o,o+it.length)),sc=sub.map(mean);o+=it.length;
+    dims.push({k,ab,name:g.replace(/^ด้าน/,''),items:it,alpha:cronbach(sub),sh:splitHalf(sub),mean:mean(sc),sd:sdev(sc),st:itemStats(sub),sc,n0:o-it.length})})});
+  return {n:R.length,M,dims,aEI:cronbach(M.ei),aTW:cronbach(M.tw),aAll:cronbach(M.all),shEI:splitHalf(M.ei),shTW:splitHalf(M.tw),shAll:splitHalf(M.all),
+    flat:R.filter(r=>new Set([...r.ei,...r.tw]).size===1).length};
+}
+function barsSvg(rows,o={}){
+  const ticks=o.ticks||[[0,'0'],[.2,'.2'],[.4,'.4'],[.6,'.6'],[.8,'.8'],[1,'1']];
+  const W=780,L=250,Rr=70,rh=32,H=rows.length*rh+40,x=v=>L+(W-L-Rr)*Math.max(0,Math.min(1,v));
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" style="width:100%;height:auto;font-size:14px;font-family:inherit">`;
+  ticks.forEach(([t,l])=>{s+=`<line x1="${x(t)}" x2="${x(t)}" y1="6" y2="${H-30}" stroke="#e2e8f0"/><text x="${x(t)}" y="${H-12}" text-anchor="middle" fill="#64748b" font-size="12">${l}</text>`});
+  rows.forEach((r,i)=>{const y=10+i*rh;s+=`<text x="${L-10}" y="${y+17}" text-anchor="end" fill="#1e293b">${esc(r.label)}</text>`;
+    if(isNaN(r.v))s+=`<text x="${L+6}" y="${y+17}" fill="#94a3b8">ยังคำนวณไม่ได้</text>`;
+    else s+=`<rect x="${L}" y="${y+3}" width="${Math.max(2,x(r.v)-L)}" height="20" rx="6" fill="${r.color}"><title>${esc(r.label)} = ${r.txt}</title></rect><text x="${x(r.v)+8}" y="${y+18}" fill="#1e293b" font-weight="700">${r.txt}</text>`});
+  if(o.ref!=null)s+=`<line x1="${x(o.ref)}" x2="${x(o.ref)}" y1="2" y2="${H-30}" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4"/><text x="${x(o.ref)}" y="${H-1}" text-anchor="middle" fill="#dc2626" font-size="12">${o.refLabel||''}</text>`;
+  return s+'</svg>';
+}
+let dashPos='all';
+function renderDash(P){
+  const R=dashPos==='all'?RES:RES.filter(r=>r.position===dashPos),S=reliability(R),n=S.n;
+  const bd=a=>{const[t,c]=aLvl(a);return `<span class="bd" style="background:${c}">${t}</span>`};
+  const kp=(t,a,sh)=>`<div class="stat" style="border-top:4px solid ${aLvl(a)[1]}"><b>${f3(a)}</b>${t}<div style="margin-top:4px">${bd(a)}</div><div class="mut" style="font-size:.8rem">split-half ${f3(sh)}</div></div>`;
+  const barsA=[{label:'ทั้งฉบับ 50 ข้อ',v:S.aAll,a:S.aAll},{label:'EI · รวม 25 ข้อ',v:S.aEI,a:S.aEI},...S.dims.filter(d=>d.k==='ei').map(d=>({label:'EI · '+d.name,v:d.alpha,a:d.alpha})),{label:'TW · รวม 25 ข้อ',v:S.aTW,a:S.aTW},...S.dims.filter(d=>d.k==='tw').map(d=>({label:'TW · '+d.name,v:d.alpha,a:d.alpha}))].map(r=>({...r,color:aLvl(r.a)[1],txt:f3(r.a)}));
+  const barsM=S.dims.map(d=>({label:(d.ab)+' · '+d.name,v:(d.mean-1)/4,color:d.k==='ei'?'#0f766e':'#0e7490',txt:f2(d.mean)+' ('+lvl(d.mean)+')'}));
+  const dimTbl=`<div class="tbl"><table><tr><th>มิติ (ด้าน)</th><th>จำนวนข้อ</th><th>Cronbach's α</th><th>ระดับ</th><th>Split-half (S-B)</th><th>ค่าเฉลี่ย</th><th>S.D.</th><th>ระดับความคิดเห็น</th></tr>
+   ${[['ทั้งฉบับ 50 ข้อ',50,S.aAll,S.shAll,mean(S.M.all.map(mean)),sdev(S.M.all.map(mean))],['EI รวม – ความฉลาดทางอารมณ์ของผู้บริหาร',25,S.aEI,S.shEI,mean(S.M.ei.map(mean)),sdev(S.M.ei.map(mean))],['TW รวม – การทำงานเป็นทีมของครู',25,S.aTW,S.shTW,mean(S.M.tw.map(mean)),sdev(S.M.tw.map(mean))]].map(([t,k,a,sh,m,s])=>`<tr style="background:#f8fafc;font-weight:700"><td>${t}</td><td>${k}</td><td>${f3(a)}</td><td>${bd(a)}</td><td>${f3(sh)}</td><td>${f2(m)}</td><td>${f2(s)}</td><td>${n?lvl(m):'–'}</td></tr>`).join('')}
+   ${S.dims.map(d=>`<tr><td>${d.ab} · ${esc(d.name)}</td><td>${d.items.length}</td><td>${f3(d.alpha)}</td><td>${bd(d.alpha)}</td><td>${f3(d.sh)}</td><td>${f2(d.mean)}</td><td>${f2(d.sd)}</td><td>${n?lvl(d.mean):'–'}</td></tr>`).join('')}</table></div>`;
+  const itemTbl=ab=>S.dims.filter(d=>d.ab===ab).map(d=>`<h3>${ab} · ${esc(d.name)} <span class="mut" style="font-weight:400">(α = ${f3(d.alpha)})</span></h3><div class="tbl"><table><tr><th>ข้อ</th><th>ข้อความ</th><th>ค่าเฉลี่ย</th><th>S.D.</th><th>สหสัมพันธ์ข้อ–รวม (corrected)</th><th>α ถ้าตัดข้อนี้</th><th>ผลพิจารณา</th></tr>
+    ${d.st.map((s,i)=>{const bad=s.r<.2,mid=s.r>=.2&&s.r<.3,up=s.ad>d.alpha+.01;const tag=isNaN(s.r)?'–':bad?'<span class="bd" style="background:#dc2626">ควรทบทวน</span>':mid?'<span class="bd" style="background:#d97706">พอใช้</span>':'<span class="bd" style="background:#16a34a">ดี</span>';
+      return `<tr><td>${d.n0+i+1}</td><td style="white-space:normal;min-width:260px" title="${esc(d.items[i])}">${esc(d.items[i].length>70?d.items[i].slice(0,70)+'…':d.items[i])}</td><td>${f2(s.m)}</td><td>${f2(s.s)}</td><td>${f3(s.r)}</td><td${up?' style="color:#b45309;font-weight:700"':''}>${f3(s.ad)}${up?' ▲':''}</td><td>${tag}</td></tr>`}).join('')}</table></div>`).join('');
+  const cm=S.dims.map(a=>S.dims.map(b=>corr(a.sc,b.sc)));
+  const heat=`<div class="tbl"><table><tr><th></th>${S.dims.map((d,i)=>`<th title="${esc(d.ab+' · '+d.name)}">${d.ab}${i%5+1}</th>`).join('')}</tr>${S.dims.map((a,i)=>`<tr><th style="position:static;background:#f1f5f9">${a.ab}${i%5+1} ${esc(a.name)}</th>${cm[i].map((v,j)=>`<td style="text-align:center;background:${isNaN(v)?'#fff':'rgba(15,118,110,'+Math.max(0,Math.abs(v)).toFixed(2)+')'};color:${!isNaN(v)&&Math.abs(v)>.55?'#fff':'#1e293b'}">${f2(v)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  P.innerHTML=`<div class="card">
+   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="flex:1;margin:0">📊 ความเชื่อมั่นของแบบสอบถาม (Reliability)</h2>
+    <label class="mut">กลุ่มข้อมูล <select id="dashPos" style="font:inherit;padding:6px 10px;border-radius:10px;border:2px solid var(--line)"><option value="all">ทุกคน</option><option value="ผู้บริหาร">เฉพาะผู้บริหาร</option><option value="ครู">เฉพาะครู</option></select></label></div>
+   ${n<3?`<div class="note" style="background:#fef2f2;border-color:#dc2626">ข้อมูลยังน้อยเกินไป (${n} ชุด) ต้องมีอย่างน้อย 3 ชุดจึงเริ่มคำนวณได้ และควรมี ≥ 30 ชุดสำหรับ try-out</div>`:n<30?`<div class="note" style="background:#fffbeb;border-color:#d97706">ขณะนี้มี ${n} ชุด (เป้าหมาย try-out 30 ชุด) ค่าที่ได้ยังเปลี่ยนแปลงได้เมื่อข้อมูลเพิ่ม</div>`:''}
+   ${S.flat?`<div class="note" style="background:#fffbeb;border-color:#d97706">⚠ มี ${S.flat} ชุดที่ตอบเหมือนกันทุกข้อ (เช่น ไม่ได้แตะเปลี่ยนจากค่าเริ่มต้น 5) ควรตรวจสอบในแท็บ "คำตอบ" เพราะทำให้ค่า α คลาดเคลื่อน</div>`:''}
+   <div class="stats" style="margin-top:12px"><div class="stat"><b>${n}</b>จำนวนชุดที่นำมาคำนวณ</div>${kp('α ทั้งฉบับ (50 ข้อ)',S.aAll,S.shAll)}${kp('α ความฉลาดทางอารมณ์ (EI)',S.aEI,S.shEI)}${kp('α การทำงานเป็นทีม (TW)',S.aTW,S.shTW)}</div>
+   <h3>ค่าสัมประสิทธิ์แอลฟาของครอนบาค แยกตามมิติ <span class="mut" style="font-weight:400">(เส้นประแดง = เกณฑ์ .70)</span></h3>${barsSvg(barsA,{ref:.7,refLabel:'.70'})}
+   <div class="legend" style="grid-template-columns:repeat(5,1fr);font-size:.78rem"><div><b style="color:#0f766e">≥ .90</b>สูงมาก</div><div><b style="color:#16a34a">.80–.89</b>สูง</div><div><b style="color:#65a30d">.70–.79</b>ยอมรับได้</div><div><b style="color:#d97706">.60–.69</b>ค่อนข้างต่ำ</div><div><b style="color:#dc2626">&lt; .60</b>ต่ำ</div></div>
+   <h3>ตารางสรุปรายมิติ</h3>${dimTbl}
+   <h3>ค่าเฉลี่ยรายด้าน (คะแนน 1–5)</h3>${barsSvg(barsM,{ticks:[[0,'1'],[.25,'2'],[.5,'3'],[.75,'4'],[1,'5']]})}
+   <h3>รายข้อ: ค่าอำนาจจำแนก (corrected item–total) และ α ถ้าตัดข้อ</h3>
+   <p class="mut">เกณฑ์: สหสัมพันธ์ข้อ–รวม ≥ .30 ดี · .20–.29 พอใช้ · &lt; .20 ควรทบทวนข้อ · เครื่องหมาย ▲ = ถ้าตัดข้อนี้ α ของด้านจะเพิ่มขึ้น</p>
+   <details open><summary><b>ความฉลาดทางอารมณ์ของผู้บริหาร (EI) 25 ข้อ</b></summary>${itemTbl('EI')}</details>
+   <details open style="margin-top:10px"><summary><b>การทำงานเป็นทีมของครู (TW) 25 ข้อ</b></summary>${itemTbl('TW')}</details>
+   <h3>สหสัมพันธ์ระหว่างคะแนนรายด้าน (Pearson r)</h3>${heat}
+   <p class="mut" style="margin-top:12px">คำนวณจากคำตอบทั้งหมดที่อยู่ในระบบ ณ ตอนนี้ (รวมข้อมูลทดสอบหากยังไม่ลบ) · α = Cronbach's alpha · Split-half = แบ่งครึ่งข้อคี่–คู่ แก้ด้วยสูตร Spearman–Brown</p></div>`;
+  $('#dashPos').value=dashPos;$('#dashPos').onchange=e=>{dashPos=e.target.value;renderPane()};
+}
+
+/* ====== สแกนแบบสอบถามกระดาษ (อ่านเครื่องหมาย ✓ ในเบราว์เซอร์) ====== */
+const SCAN_W=1241;
+let SCAN={list:[]};
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('โหลดไลบรารีไม่ได้'));document.head.appendChild(s)})}
+async function fileToPages(f){
+  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+    if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,out=[];
+    for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:SCAN_W/v0.width}),c=document.createElement('canvas');c.width=SCAN_W;c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;out.push({name:f.name+' หน้า '+i,c})}
+    return out;
+  }
+  const url=URL.createObjectURL(f);
+  try{const img=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('เปิดรูปไม่ได้'));im.src=url});
+    const c=document.createElement('canvas');c.width=SCAN_W;c.height=Math.round(img.naturalHeight*SCAN_W/img.naturalWidth);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return [{name:f.name,c}]}
+  finally{URL.revokeObjectURL(url)}
+}
+function canvasGray(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;return g}
+async function runScan(files){
+  const log=$('#scanLog');log.classList.remove('hidden');log.innerHTML='';
+  const add=t=>{log.insertAdjacentHTML('beforeend',`<div>${esc(t)}</div>`);log.scrollTop=log.scrollHeight};
+  SCAN.list=[];let cur=null;const newP=()=>{cur={demo:{},dconf:{},ans:[],pages:[]};SCAN.list.push(cur);return cur};
+  for(const f of files){
+    let pages;try{pages=await fileToPages(f)}catch(e){add('✗ อ่านไฟล์ไม่ได้: '+f.name+' ('+e.message+')');continue}
+    for(const pg of pages){
+      add('กำลังอ่าน '+pg.name+' …');await new Promise(r=>setTimeout(r,30));
+      const w=pg.c.width,h=pg.c.height,dg=deskewGray(canvasGray(pg.c),w,h),r=omrPage(dg.g,w,h),tilt=Math.abs(dg.angle)>=.08?` · ปรับภาพเอียง ${dg.angle.toFixed(1)}°`:'';
+      if(r.kind==='table'){const p=newP();p.pages.push(pg.name);const m=matchDemo(r.ink,w,r.hl);m.forEach((x,i)=>{p.demo[DEMO[i].k]=x.v;p.dconf[DEMO[i].k]=x.conf});add(`   ✓ ตอนที่ 1 อ่านได้ ${m.filter(x=>x.v).length}/6 ข้อ${tilt}`)}
+      else if(r.kind==='rate'){let n=0;for(const row of r.rows){const d=decideRow(row.c);if(d.hdr)continue;if(!cur||cur.ans.length>=50)newP();cur.ans.push(d);n++;if(!cur.pages.includes(pg.name))cur.pages.push(pg.name)}add(`   ✓ ตารางคำตอบ ${n} ข้อ${tilt}`)}
+      else add('   – ไม่พบตารางในหน้านี้ (ข้าม) ถ้าเป็นหน้าคำตอบ ให้ลองสแกนใหม่ให้ตรงและชัดขึ้น');
+      pg.c.width=pg.c.height=0;
+    }
+  }
+  SCAN.list.forEach(p=>{while(p.ans.length<50)p.ans.push({v:null,conf:'none'})});
+  SCAN.list=SCAN.list.filter(p=>p.ans.some(a=>a.v!=null)||Object.values(p.demo).some(Boolean));
+  add(SCAN.list.length?`เสร็จแล้ว พบผู้ตอบ ${SCAN.list.length} ราย — ตรวจทานด้านล่างก่อนนำเข้า`:'ไม่พบข้อมูลที่อ่านได้');
+  renderScanReview();
+}
+const flagCnt=p=>p.ans.filter(a=>a.conf!=='ok').length+DEMO.filter(q=>!p.demo[q.k]||p.dconf[q.k]!=='ok').length;
+function renderScanReview(){
+  const host=$('#scanOut');if(!host)return;
+  host.innerHTML=SCAN.list.length>1?`<div class="center" style="margin:10px 0"><button class="btn" id="btnImpAll">นำเข้าทุกรายที่ยังไม่นำเข้า</button></div>`:'';
+  SCAN.list.forEach((p,pi)=>{
+    const el=document.createElement('div');el.className='card rv';el.dataset.p=pi;
+    if(p.done||p.skipped){el.innerHTML=`<b>ผู้ตอบคนที่ ${pi+1}</b> <span class="bd" style="background:${p.done?'#16a34a':'#94a3b8'}">${p.done?'นำเข้าแล้ว':'ข้ามแล้ว'}</span>`;host.appendChild(el);return}
+    const dsel=DEMO.map(q=>{const opts=q.size?q.opts.map(o=>[o[0],o[1].replace('โรงเรียนขนาด','')]):q.opts.map(o=>[o,o]);const bad=!p.demo[q.k]||p.dconf[q.k]!=='ok';
+      return `<label class="${bad?'warn':''}">${esc(q.label.replace(/^\d+\.\s*/,''))}<select data-d="${pi}:${q.k}"><option value="">– เลือก –</option>${opts.map(([v,t])=>`<option value="${esc(v)}"${p.demo[q.k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`}).join('');
+    const rows=p.ans.map((a,i)=>`<div class="ar ${a.conf==='ok'?'':'warn'}" data-r="${pi}:${i}"><span class="an">${i<25?'EI':'TW'} ${i%25+1}</span>${[5,4,3,2,1].map(v=>`<label><input type="radio" name="s${pi}_${i}" data-a="${pi}:${i}" value="${v}"${a.v===v?' checked':''}><span>${v}</span></label>`).join('')}<span class="mut ac">${a.conf==='none'?'ไม่พบเครื่องหมาย':a.conf==='multi'?'พบหลายช่อง':a.conf==='weak'?'เครื่องหมายจาง':''}</span></div>`).join('');
+    el.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">ผู้ตอบคนที่ ${pi+1} <span class="mut" style="font-weight:400">· ${esc(p.pages.join(', '))}</span></b><span class="bd flg" style="background:${flagCnt(p)?'#d97706':'#16a34a'}">${flagCnt(p)?flagCnt(p)+' รายการควรตรวจ':'อ่านได้ครบ'}</span></div>
+     <div class="rvdemo">${dsel}</div>
+     <details${flagCnt(p)?' open':''}><summary>ตรวจคำตอบ 50 ข้อ (แถวสีเหลือง = ระบบไม่มั่นใจ)</summary><div class="rvgrid">${rows}</div></details>
+     <div class="center" style="margin-top:12px;display:flex;gap:8px;justify-content:center"><button class="btn" data-imp="${pi}">นำเข้าคนนี้</button><button class="btn sec" data-skip="${pi}">ข้าม/ลบ</button></div>`;
+    host.appendChild(el);
+  });
+}
+async function importScan(pi){
+  const p=SCAN.list[pi];if(!p||p.done||p.skipped)return true;
+  const miss=DEMO.find(q=>!p.demo[q.k]);if(miss){toast(`ผู้ตอบคนที่ ${pi+1}: ยังไม่ได้เลือก "${miss.label.replace(/^\d+\.\s*/,'')}"`);return false}
+  const na=p.ans.findIndex(a=>a.v==null);if(na>=0){toast(`ผู้ตอบคนที่ ${pi+1}: ยังไม่ได้เลือกคำตอบข้อ ${na<25?'EI':'TW'} ${na%25+1}`);return false}
+  const body={position:p.demo.position,gender:p.demo.gender,age:p.demo.age,education:p.demo.education,experience:p.demo.experience,schoolSize:p.demo.schoolSize,ei:p.ans.slice(0,25).map(a=>a.v),tw:p.ans.slice(25).map(a=>a.v)};
+  try{await db.collection('responses').add({createdAt:firebase.firestore.FieldValue.serverTimestamp(),...body});p.done=true;RES.unshift({id:'local'+Date.now()+'_'+pi,createdAt:null,...body});return true}
+  catch(e){console.error(e);toast('นำเข้าไม่สำเร็จ: '+e.message);return false}
+}
+function bindScan(){
+  const files=$('#scanFiles');$('#btnScan').onclick=async()=>{if(!files.files.length){toast('เลือกไฟล์ภาพหรือ PDF ก่อน');return}$('#btnScan').disabled=true;try{await runScan([...files.files])}catch(e){console.error(e);toast('อ่านไม่สำเร็จ: '+e.message)}$('#btnScan').disabled=false};
+  const out=$('#scanOut');
+  out.addEventListener('change',e=>{const t=e.target;
+    if(t.matches('[data-d]')){const[pi,k]=t.dataset.d.split(':'),p=SCAN.list[+pi];p.demo[k]=t.value||null;p.dconf[k]=t.value?'ok':'none';t.parentElement.classList.toggle('warn',!t.value)}
+    else if(t.matches('[data-a]')){const[pi,i]=t.dataset.a.split(':').map(Number);SCAN.list[pi].ans[i]={v:+t.value,conf:'ok'};const row=t.closest('.ar');row.classList.remove('warn');row.querySelector('.ac').textContent=''}
+    else return;
+    const card=t.closest('.rv'),p=SCAN.list[+card.dataset.p],f=flagCnt(p),b=card.querySelector('.flg');b.textContent=f?f+' รายการควรตรวจ':'อ่านได้ครบ';b.style.background=f?'#d97706':'#16a34a'});
+  out.addEventListener('click',async e=>{
+    const imp=e.target.closest('[data-imp]'),skip=e.target.closest('[data-skip]');
+    if(imp){imp.disabled=true;if(await importScan(+imp.dataset.imp)){toast('นำเข้าแล้ว');renderScanReview()}else imp.disabled=false}
+    else if(skip){if(!confirm('ข้ามรายการนี้และลบออกจากรายการสแกน?'))return;SCAN.list[+skip.dataset.skip].skipped=true;renderScanReview()}
+    else if(e.target.id==='btnImpAll'){e.target.disabled=true;for(let i=0;i<SCAN.list.length;i++){if(SCAN.list[i].done||SCAN.list[i].skipped)continue;if(!await importScan(i))break}renderScanReview()}
+  });
+  renderScanReview();
+}
+
 function exportXlsx(){
   const hdr=['ลำดับ','วันเวลา','ตำแหน่ง','เพศ','อายุ','ระดับการศึกษา','ประสบการณ์','ขนาดสถานศึกษา',...Array.from({length:25},(_,i)=>'EI'+(i+1)),...Array.from({length:25},(_,i)=>'TW'+(i+1))];
   const asc=[...RES].reverse();
@@ -442,6 +768,9 @@ function exportXlsx(){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['ลำดับ','วันเวลา','ชื่อ-สกุล','โรงเรียน'],...wasc.map((w,i)=>[i+1,fmt(w.createdAt),w.name,w.school])]),'รายชื่อผู้ตอบ(ติดตาม)');
   const sum=[['หัวข้อ','ค่าเฉลี่ย','ระดับ'],...dimStats(EI,'ei').map(([g,m,l])=>['EI – '+g,+m.toFixed(2),l]),...dimStats(TW,'tw').map(([g,m,l])=>['TW – '+g,+m.toFixed(2),l])];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'สรุปรายด้าน');
+  const S=reliability(RES),rel=[['รายการ','Cronbach α','ระดับ','Split-half (S-B)'],['ทั้งฉบับ 50 ข้อ',+f3(S.aAll),aLvl(S.aAll)[0],+f3(S.shAll)],['EI รวม 25 ข้อ',+f3(S.aEI),aLvl(S.aEI)[0],+f3(S.shEI)],['TW รวม 25 ข้อ',+f3(S.aTW),aLvl(S.aTW)[0],+f3(S.shTW)],...S.dims.map(d=>[d.ab+' – '+d.name,+f3(d.alpha),aLvl(d.alpha)[0],+f3(d.sh)]),[],['ข้อ','ข้อความ','ค่าเฉลี่ย','S.D.','corrected item-total r','α ถ้าตัดข้อ']];
+  S.dims.forEach(d=>d.st.forEach((x,i)=>rel.push([d.ab+(d.n0+i+1),d.items[i],+f2(x.m),+f2(x.s),+f3(x.r),+f3(x.ad)])));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rel),'ความเชื่อมั่น');
   XLSX.writeFile(wb,'ผลแบบสอบถาม_'+new Date().toISOString().slice(0,10)+'.xlsx');
 }
 init();
