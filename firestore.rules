@@ -14,7 +14,8 @@ service cloud.firestore {
     }
 
     match /responses/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['createdAt','position','gender','age','education','experience','schoolSize','ei','tw'])
+      allow create: if request.resource.data.keys().hasOnly(['createdAt','position','gender','age','education','experience','schoolSize','ei','tw','source'])
+                    && (!('source' in request.resource.data) || request.resource.data.source in ['scan','online'])
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.position in ['ผู้บริหาร','ครู']
                     && request.resource.data.gender in ['ชาย','หญิง']

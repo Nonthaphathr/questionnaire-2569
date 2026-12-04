@@ -114,6 +114,50 @@ table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{padding:7px 10p
 .bd{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;color:#fff;font-weight:600;white-space:nowrap}
 details>summary{cursor:pointer;padding:6px 0}
 textarea.f{width:100%;font:inherit;padding:10px 14px;border:2px solid var(--line);border-radius:12px;margin-top:6px;resize:vertical}
+
+.sc-steps{display:flex;gap:6px;list-style:none;padding:0;margin:12px 0 16px;counter-reset:s}
+.sc-steps li{flex:1;display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--mut);padding:8px 10px;border-radius:12px;background:#f1f5f9}
+.sc-steps i{font-style:normal;width:24px;height:24px;border-radius:50%;background:#cbd5e1;color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.sc-steps li.on{background:#e0f2fe;color:#0c4a6e;font-weight:700}.sc-steps li.on i{background:#0284c7}
+.sc-steps li.dn i{background:#16a34a}
+@media(max-width:560px){.sc-steps span{display:none}.sc-steps li.on span{display:inline}}
+.sc-drop{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:30px 16px;border:2.5px dashed #94a3b8;border-radius:18px;background:#f8fafc;cursor:pointer;transition:.2s}
+.sc-drop:hover,.sc-drop.hv{border-color:#0284c7;background:#e0f2fe;transform:scale(1.01)}
+.sc-drop .ic,.sc-empty .ic,.sc-done .ic{font-size:2.2rem}.sc-drop span{color:var(--mut);font-size:.88rem}
+.sc-files{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;border-radius:99px;padding:4px 6px 4px 12px;font-size:.85rem}
+.chip small{color:var(--mut)}.chip button{border:0;background:#cbd5e1;border-radius:50%;width:22px;height:22px;cursor:pointer;line-height:1}
+.sc-act{margin-top:14px;text-align:center}.sc-tips{margin-top:12px;font-size:.85rem;color:var(--mut)}.sc-tips ul{margin:.3em 0;padding-left:1.2em}
+.sc-prog{display:flex;flex-direction:column;gap:8px;margin:8px 0}.sc-prog .bar{height:12px;border-radius:99px;background:#e2e8f0;overflow:hidden}
+.sc-prog .bar i{display:block;height:100%;background:linear-gradient(90deg,#0284c7,#14b8a6);transition:width .3s}
+.sc-pages{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pgt{font-size:.78rem;padding:3px 10px;border-radius:99px;background:#dcfce7;color:#166534;animation:pop .25s}
+.pgt.skip{background:#f1f5f9;color:#64748b}.pgt.err{background:#fee2e2;color:#991b1b}.pgt i{font-style:normal;margin-right:4px}
+.sc-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
+.sc-sum div{background:#f1f5f9;border-radius:14px;padding:10px;text-align:center}.sc-sum b{display:block;font-size:1.5rem}.sc-sum span{font-size:.78rem;color:var(--mut)}
+.sc-sum .g{background:#dcfce7}.sc-sum .w{background:#fef3c7}.sc-sum .d{background:#e0f2fe}
+.sc-card{border:1.5px solid var(--line);border-radius:16px;margin:8px 0;overflow:hidden;background:#fff}
+.sc-card.ok{border-color:#86efac}.sc-card.w{border-color:#fcd34d}
+.sc-card.slim{display:flex;align-items:center;gap:10px;padding:8px 14px;opacity:.75}
+.sc-head{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:10px 14px;font:inherit;cursor:pointer;text-align:left}
+.sc-head .tt{flex:1;min-width:0}.sc-head small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{font-style:normal;width:30px;height:30px;border-radius:50%;background:#0284c7;color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.sc-strip{display:flex;gap:2px;padding:0 14px 10px}.sc-strip i{flex:1;height:10px;border-radius:3px;background:#e2e8f0}.sc-strip i.gap{margin-left:6px}
+.sc-strip .v5{background:#0f766e}.sc-strip .v4{background:#14b8a6}.sc-strip .v3{background:#99f6e4}.sc-strip .v2{background:#fde68a}.sc-strip .v1{background:#fca5a5}
+.sc-strip i.w{outline:2px solid #f59e0b;outline-offset:0}
+.sc-body{padding:4px 14px 14px;border-top:1px solid var(--line)}.sc-body h4{margin:14px 0 6px}
+.sc-f{padding:8px 10px;border-radius:12px;margin-bottom:6px}.sc-f.w{background:#fef9c3}.sc-l{font-size:.85rem;font-weight:600;margin-bottom:4px}.sc-l em{font-style:normal;color:#b45309;font-size:.75rem}
+.sc-seg{display:flex;flex-wrap:wrap;gap:6px}.sc-seg button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.sc-seg button.on{background:#0284c7;border-color:#0284c7;color:#fff;font-weight:600}
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 12px}
+.sc-r{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:10px}.sc-r.w{background:#fef9c3}.sc-r .n{width:22px;color:var(--mut);font-size:.82rem;text-align:right}
+.sc-r em{font-style:normal;font-size:.72rem;color:#b45309}
+.sc-seg5{display:flex;gap:3px}.sc-seg5 button{width:32px;height:32px;border:1.5px solid var(--line);background:#fff;border-radius:9px;cursor:pointer;font:inherit}
+.sc-seg5 button.on{background:#0284c7;border-color:#0284c7;color:#fff;font-weight:700}
+.sc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.sc-bar{position:sticky;bottom:8px;display:flex;justify-content:space-between;gap:8px;padding:10px;margin-top:12px;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.sc-empty,.sc-done{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:22px;background:#f8fafc;border-radius:16px;margin:8px 0}
+.sc-done{background:#dcfce7}
+@media(max-width:560px){.sc-sum{grid-template-columns:repeat(2,1fr)}}
 .rv{border:1px solid var(--line);box-shadow:none}
 .rvdemo{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}
 .rvdemo label{font-size:.85rem;font-weight:600;display:block;padding:6px;border-radius:10px}
@@ -603,8 +647,8 @@ function renderPane(){
       <h3>การทำงานเป็นทีมของครู (เฉลี่ยรวม ${twAll.toFixed(2)} · ${RES.length?lvl(twAll):'-'})</h3><div class="tbl"><table><tr><th>ด้าน</th><th>ค่าเฉลี่ย</th><th>ระดับ</th></tr>${rows(dimStats(TW,'tw'))}</table></div>
       <p class="mut">หมายเหตุ: ตัวเลขนี้นับรวมทุกคำตอบ รวมถึงข้อมูลทดลอง หากมีคำตอบทดสอบให้ลบออกที่แท็บ "คำตอบ" ก่อนใช้งานจริง</p></div>`;
   }else if(adminTab==='ans'){
-    P.innerHTML=`<div class="card"><p class="mut">ทั้งหมด ${RES.length} รายการ</p><div class="tbl"><table><tr><th>#</th><th>เวลา</th><th>ตำแหน่ง</th><th>เพศ</th><th>อายุ</th><th>การศึกษา</th><th>ประสบการณ์</th><th>ขนาด ร.ร.</th><th>EI เฉลี่ย</th><th>TW เฉลี่ย</th><th></th></tr>
-      ${RES.map((r,i)=>`<tr><td>${RES.length-i}</td><td>${fmt(r.createdAt)}</td><td>${esc(r.position)}</td><td>${esc(r.gender)}</td><td>${esc(r.age)}</td><td>${esc(r.education)}</td><td>${esc(r.experience)}</td><td>${esc(r.schoolSize)}</td><td>${mean(r.ei).toFixed(2)}</td><td>${mean(r.tw).toFixed(2)}</td><td><button class="btn sm danger" data-del="responses:${r.id}">ลบ</button></td></tr>`).join('')}</table></div></div>`;
+    P.innerHTML=`<div class="card"><p class="mut">ทั้งหมด ${RES.length} รายการ</p><div class="tbl"><table><tr><th>#</th><th>เวลา</th><th>ที่มาข้อมูล</th><th>ตำแหน่ง</th><th>เพศ</th><th>อายุ</th><th>การศึกษา</th><th>ประสบการณ์</th><th>ขนาด ร.ร.</th><th>EI เฉลี่ย</th><th>TW เฉลี่ย</th><th></th></tr>
+      ${RES.map((r,i)=>`<tr><td>${RES.length-i}</td><td>${fmt(r.createdAt)}</td><td>${srcBadge(r)}</td><td>${esc(r.position)}</td><td>${esc(r.gender)}</td><td>${esc(r.age)}</td><td>${esc(r.education)}</td><td>${esc(r.experience)}</td><td>${esc(r.schoolSize)}</td><td>${mean(r.ei).toFixed(2)}</td><td>${mean(r.tw).toFixed(2)}</td><td><button class="btn sm danger" data-del="responses:${r.id}">ลบ</button></td></tr>`).join('')}</table></div></div>`;
   }else if(adminTab==='who'){
     P.innerHTML=`<div class="card"><p class="mut">รายชื่อที่ผู้ตอบกรอกหลังส่งแบบสอบถาม (เก็บแยกจากคำตอบ) · ${WHO.length} รายการ</p><div class="tbl"><table><tr><th>#</th><th>เวลา</th><th>ชื่อ – สกุล</th><th>โรงเรียน</th><th></th></tr>
       ${WHO.map((r,i)=>`<tr><td>${WHO.length-i}</td><td>${fmt(r.createdAt)}</td><td>${esc(r.name)}</td><td>${esc(r.school)}</td><td><button class="btn sm danger" data-del="respondents:${r.id}">ลบ</button></td></tr>`).join('')}</table></div></div>`;
@@ -616,13 +660,7 @@ function renderPane(){
         <div style="text-align:right;margin-top:4px"><button class="btn sm sec" type="button" id="btnNoteDef">ใช้ข้อความค่าเริ่มต้น</button></div></div>
       <div class="sw"><div><b>เปิดรับคำตอบ</b><div class="mut">ปิดเมื่อเก็บข้อมูลครบแล้ว ผู้เข้าลิงก์จะเห็นข้อความปิดรับ</div></div><label class="tg"><input type="checkbox" id="stOpen" ${settings.acceptResponses!==false?'checked':''}><i></i></label></div>
       <div class="center" style="margin-top:14px"><button class="btn" id="btnSaveSet">บันทึกการตั้งค่า</button></div></div>
-      <div class="card" id="scanCard"><h2>📄 สแกนแบบสอบถามกระดาษ แล้วนำเข้าข้อมูล</h2>
-        <p class="mut">ใช้กับแบบสอบถามฉบับ v.2 ที่ผู้ตอบทำเครื่องหมาย ✓ แล้ว ระบบอ่านเครื่องหมายใน “ตอนที่ 1” (6 ข้อ) และตารางคำตอบ 50 ข้อ จากนั้นแสดงให้ตรวจแก้ก่อนนำเข้า ประมวลผลในเบราว์เซอร์ของท่านเอง ไม่ส่งภาพออกไปที่ใด</p>
-        <ul class="mut" style="margin:.3em 0 .8em;padding-left:1.2em"><li>รองรับไฟล์ภาพ (JPG/PNG) และ PDF เลือกได้หลายไฟล์พร้อมกัน</li><li>สแกนแนวตั้ง A4 ความละเอียด 150 dpi ขึ้นไป พิมพ์ไม่ย่อขยาย (ภาพเอียงเล็กน้อยระบบปรับให้เอง)</li><li>หนึ่งไฟล์มีหลายคนได้ ระบบแยกผู้ตอบเมื่อพบหน้าตอนที่ 1 หรือครบ 50 ข้อ</li></ul>
-        <input type="file" id="scanFiles" multiple accept="image/*,application/pdf" style="max-width:100%">
-        <div style="margin-top:10px"><button class="btn" id="btnScan">เริ่มอ่าน</button></div>
-        <div id="scanLog" class="note hidden" style="max-height:170px;overflow:auto"></div>
-        <div id="scanOut"></div></div>`;
+      <div class="card" id="scanCard"></div>`;
     $('#btnNoteDef').onclick=()=>{$('#stNote').value=DEFAULT_NOTE};
     $('#btnSaveSet').onclick=async()=>{
       const v={askIdentity:$('#stId').checked,acceptResponses:$('#stOpen').checked,identityNote:$('#stNote').value.trim()};
@@ -699,9 +737,10 @@ function renderDash(P){
   $('#dashPos').value=dashPos;$('#dashPos').onchange=e=>{dashPos=e.target.value;renderPane()};
 }
 
-/* ====== สแกนแบบสอบถามกระดาษ (อ่านเครื่องหมาย ✓ ในเบราว์เซอร์) ====== */
+/* ====== นำเข้าแบบสอบถามกระดาษ (สแกน → อ่านเครื่องหมาย ✓ → ตรวจทาน → นำเข้า) ====== */
 const SCAN_W=1241;
-let SCAN={list:[]};
+const SCAN={files:[],list:[],stage:'pick',tiles:[],prog:null,msg:''};
+const srcBadge=r=>r.source==='scan'?'<span class="bd" style="background:#0e7490">สแกนกระดาษ</span>':'<span class="bd" style="background:#0f766e">ตอบออนไลน์</span>';
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('โหลดไลบรารีไม่ได้'));document.head.appendChild(s)})}
 async function fileToPages(f){
   if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
@@ -716,72 +755,111 @@ async function fileToPages(f){
   finally{URL.revokeObjectURL(url)}
 }
 function canvasGray(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;return g}
-async function runScan(files){
-  const log=$('#scanLog');log.classList.remove('hidden');log.innerHTML='';
-  const add=t=>{log.insertAdjacentHTML('beforeend',`<div>${esc(t)}</div>`);log.scrollTop=log.scrollHeight};
-  SCAN.list=[];let cur=null;const newP=()=>{cur={demo:{},dconf:{},ans:[],pages:[]};SCAN.list.push(cur);return cur};
-  for(const f of files){
-    let pages;try{pages=await fileToPages(f)}catch(e){add('✗ อ่านไฟล์ไม่ได้: '+f.name+' ('+e.message+')');continue}
-    for(const pg of pages){
-      add('กำลังอ่าน '+pg.name+' …');await new Promise(r=>setTimeout(r,30));
-      const w=pg.c.width,h=pg.c.height,dg=deskewGray(canvasGray(pg.c),w,h),r=omrPage(dg.g,w,h),tilt=Math.abs(dg.angle)>=.08?` · ปรับภาพเอียง ${dg.angle.toFixed(1)}°`:'';
-      if(r.kind==='table'){const p=newP();p.pages.push(pg.name);const m=matchDemo(r.ink,w,r.hl,r.vl);m.forEach((x,i)=>{p.demo[DEMO[i].k]=x.v;p.dconf[DEMO[i].k]=x.conf});add(`   ✓ ตอนที่ 1 อ่านได้ ${m.filter(x=>x.v).length}/6 ข้อ${tilt}`)}
-      else if(r.kind==='rate'){let n=0;for(const row of r.rows){const d=decideRow(row.c);if(d.hdr)continue;if(!cur||cur.ans.length>=50)newP();cur.ans.push(d);n++;if(!cur.pages.includes(pg.name))cur.pages.push(pg.name)}add(`   ✓ ตารางคำตอบ ${n} ข้อ${tilt}`)}
-      else add('   – ไม่พบตารางในหน้านี้ (ข้าม) ถ้าเป็นหน้าคำตอบ ให้ลองสแกนใหม่ให้ตรงและชัดขึ้น');
+const sleep0=ms=>new Promise(r=>setTimeout(r,ms));
+async function runScan(){
+  SCAN.stage='reading';SCAN.list=[];SCAN.tiles=[];SCAN.prog={fi:0,fn:SCAN.files.length,name:'กำลังเตรียมไฟล์…'};renderScanUI();
+  let cur=null;const newP=()=>{cur={demo:{},dconf:{},ans:[],pages:[],open:false};SCAN.list.push(cur);return cur};
+  for(let fi=0;fi<SCAN.files.length;fi++){
+    const f=SCAN.files[fi];SCAN.prog={fi,fn:SCAN.files.length,name:f.name};renderScanUI();await sleep0(30);
+    let pages;try{pages=await fileToPages(f)}catch(e){SCAN.tiles.push({st:'err',t:'เปิดไฟล์ไม่ได้',n:f.name});continue}
+    for(let pi=0;pi<pages.length;pi++){
+      const pg=pages[pi];SCAN.prog={fi,fn:SCAN.files.length,name:f.name,pi:pi+1,pn:pages.length};renderScanUI();await sleep0(30);
+      const w=pg.c.width,h=pg.c.height,dg=deskewGray(canvasGray(pg.c),w,h),r=omrPage(dg.g,w,h);
+      if(r.kind==='table'){const p=newP();p.pages.push(pg.name);const m=matchDemo(r.ink,w,r.hl,r.vl);m.forEach((x,i)=>{p.demo[DEMO[i].k]=x.v;p.dconf[DEMO[i].k]=x.conf});SCAN.tiles.push({st:'ok',t:'ตอนที่ 1',n:pg.name})}
+      else if(r.kind==='rate'){let n=0;for(const row of r.rows){const d=decideRow(row.c);if(d.hdr)continue;if(!cur||cur.ans.length>=50)newP();cur.ans.push(d);n++;if(!cur.pages.includes(pg.name))cur.pages.push(pg.name)}SCAN.tiles.push({st:'ok',t:n+' ข้อ',n:pg.name})}
+      else SCAN.tiles.push({st:'skip',t:'ข้าม',n:pg.name+' (ไม่พบตาราง)'});
       pg.c.width=pg.c.height=0;
     }
   }
   SCAN.list.forEach(p=>{while(p.ans.length<50)p.ans.push({v:null,conf:'none'})});
   SCAN.list=SCAN.list.filter(p=>p.ans.some(a=>a.v!=null)||Object.values(p.demo).some(Boolean));
-  add(SCAN.list.length?`เสร็จแล้ว พบผู้ตอบ ${SCAN.list.length} ราย — ตรวจทานด้านล่างก่อนนำเข้า`:'ไม่พบข้อมูลที่อ่านได้');
-  renderScanReview();
+  SCAN.list.forEach(p=>{p.open=flagCnt(p)>0});if(SCAN.list.length===1)SCAN.list[0].open=true;
+  SCAN.stage='review';SCAN.prog=null;renderScanUI();
 }
 const flagCnt=p=>p.ans.filter(a=>a.conf!=='ok').length+DEMO.filter(q=>!p.demo[q.k]||p.dconf[q.k]!=='ok').length;
-function renderScanReview(){
-  const host=$('#scanOut');if(!host)return;
-  host.innerHTML=SCAN.list.length>1?`<div class="center" style="margin:10px 0"><button class="btn" id="btnImpAll">นำเข้าทุกรายที่ยังไม่นำเข้า</button></div>`:'';
-  SCAN.list.forEach((p,pi)=>{
-    const el=document.createElement('div');el.className='card rv';el.dataset.p=pi;
-    if(p.done||p.skipped){el.innerHTML=`<b>ผู้ตอบคนที่ ${pi+1}</b> <span class="bd" style="background:${p.done?'#16a34a':'#94a3b8'}">${p.done?'นำเข้าแล้ว':'ข้ามแล้ว'}</span>`;host.appendChild(el);return}
-    const dsel=DEMO.map(q=>{const opts=q.size?q.opts.map(o=>[o[0],o[1].replace('โรงเรียนขนาด','')]):q.opts.map(o=>[o,o]);const bad=!p.demo[q.k]||p.dconf[q.k]!=='ok';
-      return `<label class="${bad?'warn':''}">${esc(q.label.replace(/^\d+\.\s*/,''))}<select data-d="${pi}:${q.k}"><option value="">– เลือก –</option>${opts.map(([v,t])=>`<option value="${esc(v)}"${p.demo[q.k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`}).join('');
-    const rows=p.ans.map((a,i)=>`<div class="ar ${a.conf==='ok'?'':'warn'}" data-r="${pi}:${i}"><span class="an">${i<25?'EI':'TW'} ${i%25+1}</span>${[5,4,3,2,1].map(v=>`<label><input type="radio" name="s${pi}_${i}" data-a="${pi}:${i}" value="${v}"${a.v===v?' checked':''}><span>${v}</span></label>`).join('')}<span class="mut ac">${a.conf==='none'?'ไม่พบเครื่องหมาย':a.conf==='multi'?'พบหลายช่อง':a.conf==='weak'?'เครื่องหมายจาง':''}</span></div>`).join('');
-    el.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">ผู้ตอบคนที่ ${pi+1} <span class="mut" style="font-weight:400">· ${esc(p.pages.join(', '))}</span></b><span class="bd flg" style="background:${flagCnt(p)?'#d97706':'#16a34a'}">${flagCnt(p)?flagCnt(p)+' รายการควรตรวจ':'อ่านได้ครบ'}</span></div>
-     <div class="rvdemo">${dsel}</div>
-     <details${flagCnt(p)?' open':''}><summary>ตรวจคำตอบ 50 ข้อ (แถวสีเหลือง = ระบบไม่มั่นใจ)</summary><div class="rvgrid">${rows}</div></details>
-     <div class="center" style="margin-top:12px;display:flex;gap:8px;justify-content:center"><button class="btn" data-imp="${pi}">นำเข้าคนนี้</button><button class="btn sec" data-skip="${pi}">ข้าม/ลบ</button></div>`;
-    host.appendChild(el);
-  });
+const complete=p=>DEMO.every(q=>p.demo[q.k])&&p.ans.every(a=>a.v!=null);
+const pending=()=>SCAN.list.map((p,i)=>i).filter(i=>!SCAN.list[i].done&&!SCAN.list[i].skipped);
+function scanSteps(){const n={pick:1,reading:2,review:3}[SCAN.stage]+(SCAN.stage==='review'&&SCAN.list.length&&!pending().length?1:0);
+  return `<ol class="sc-steps">${['เลือกไฟล์','อ่านข้อมูล','ตรวจทาน','นำเข้า'].map((t,i)=>`<li class="${i+1<n?'dn':i+1===n?'on':''}"><i>${i+1<n?'✓':i+1}</i><span>${t}</span></li>`).join('')}</ol>`}
+function pickHtml(){
+  return `<label class="sc-drop" id="scDrop"><input type="file" id="scanFiles" multiple accept="image/*,application/pdf" hidden><div class="ic">📄</div><b>ลากไฟล์มาวางที่นี่</b><span>หรือกดเพื่อเลือกไฟล์สแกน (JPG, PNG, PDF) เลือกได้หลายไฟล์</span></label>
+   ${SCAN.files.length?`<div class="sc-files">${SCAN.files.map((f,i)=>`<span class="chip">${f.name.toLowerCase().endsWith('.pdf')?'📕':'🖼️'} ${esc(f.name)} <small>${(f.size/1024/1024).toFixed(1)} MB</small><button type="button" data-rm="${i}" aria-label="เอาออก">×</button></span>`).join('')}</div>`:''}
+   <div class="sc-act"><button class="btn" id="btnScan" ${SCAN.files.length?'':'disabled'}>เริ่มอ่านข้อมูล${SCAN.files.length?` (${SCAN.files.length} ไฟล์)`:''}</button></div>
+   <details class="sc-tips"><summary>เคล็ดลับให้อ่านแม่นยำ</summary><ul><li>ใช้กับแบบสอบถามฉบับ v.2 พิมพ์ A4 ไม่ย่อ/ขยาย สแกนแนวตั้ง ความละเอียด 150 dpi ขึ้นไป</li><li>ภาพเอียงเล็กน้อยระบบปรับให้เอง · ภาพถ่ายมือถือที่มีเงาหรือโค้งอาจอ่านไม่ได้</li><li>ไฟล์เดียวมีหลายคนได้ ระบบแยกผู้ตอบเมื่อพบหน้าตอนที่ 1 หรือครบ 50 ข้อ</li><li>ประมวลผลในเบราว์เซอร์ของท่าน ไม่ส่งภาพออกไปที่ใด</li></ul></details>`;
 }
+function readingHtml(){
+  const p=SCAN.prog||{},pct=Math.round(100*((p.fi||0)+(p.pn?(p.pi-1)/p.pn:0))/Math.max(1,p.fn||1));
+  return `<div class="sc-prog"><div class="bar"><i style="width:${pct}%"></i></div><div><b>กำลังอ่าน… ${pct}%</b><div class="mut">ไฟล์ ${(p.fi||0)+1}/${p.fn||1} · ${esc(p.name||'')}${p.pn?` · หน้า ${p.pi}/${p.pn}`:''}</div></div></div>
+   <div class="sc-pages">${SCAN.tiles.map(t=>`<span class="pgt ${t.st}" title="${esc(t.n)}"><i>${t.st==='ok'?'✓':t.st==='skip'?'–':'!'}</i>${esc(t.t)}</span>`).join('')}</div>`;
+}
+function cardHtml(pi){
+  const p=SCAN.list[pi],no=`ผู้ตอบคนที่ ${pi+1}`;
+  if(p.done||p.skipped)return `<div class="sc-card slim ${p.done?'ok':''}"><i class="num">${pi+1}</i><b>${no}</b><span class="bd" style="background:${p.done?'#16a34a':'#94a3b8'}">${p.done?'นำเข้าแล้ว':'ข้ามแล้ว'}</span></div>`;
+  const f=flagCnt(p),ready=complete(p)&&f===0;
+  const chip=ready?'<span class="bd" style="background:#16a34a">พร้อมนำเข้า</span>':complete(p)?`<span class="bd" style="background:#d97706">ควรตรวจ ${f} จุด</span>`:`<span class="bd" style="background:#dc2626">ข้อมูลไม่ครบ</span>`;
+  const sm=DEMO.map(q=>p.demo[q.k]||'–').join(' · ');
+  const strip=`<div class="sc-strip">${p.ans.map((a,i)=>`<i class="v${a.v||0}${a.conf!=='ok'?' w':''}${i===25?' gap':''}" title="${i<25?'EI':'TW'} ${i%25+1}: ${a.v==null?'ไม่พบ':a.v}"></i>`).join('')}</div>`;
+  let body='';
+  if(p.open){
+    const dem=DEMO.map(q=>{const bad=!p.demo[q.k]||p.dconf[q.k]!=='ok',vals=q.size?q.opts.map(o=>o[0]):q.opts;
+      return `<div class="sc-f${bad?' w':''}"><div class="sc-l">${esc(q.label.replace(/^\d+\.\s*/,''))}${bad?' <em>ตรวจ</em>':''}</div><div class="sc-seg">${vals.map(v=>`<button type="button" data-d="${pi}|${q.k}|${esc(v)}" class="${p.demo[q.k]===v?'on':''}">${esc(v)}</button>`).join('')}</div></div>`}).join('');
+    const sec=(t,from)=>`<h4>${t}</h4><div class="sc-grid">${p.ans.slice(from,from+25).map((a,j)=>{const i=from+j;return `<div class="sc-r${a.conf==='ok'?'':' w'}"><span class="n">${j+1}</span><div class="sc-seg5">${[5,4,3,2,1].map(v=>`<button type="button" data-a="${pi}|${i}|${v}" class="${a.v===v?'on':''}">${v}</button>`).join('')}</div><em>${a.conf==='none'?'ไม่พบ':a.conf==='multi'?'หลายช่อง':a.conf==='weak'?'จาง':''}</em></div>`}).join('')}</div>`;
+    body=`<div class="sc-body"><h4>ข้อมูลทั่วไป (ตอนที่ 1)</h4><div class="sc-demo">${dem}</div>${sec('ความฉลาดทางอารมณ์ของผู้บริหาร (EI) 25 ข้อ',0)}${sec('การทำงานเป็นทีมของครู (TW) 25 ข้อ',25)}
+      <div class="sc-foot"><span class="mut">จาก: ${esc(p.pages.join(', '))}</span><span><button class="btn sec sm" type="button" data-skip="${pi}">ข้ามรายนี้</button> <button class="btn sm" type="button" data-imp="${pi}">นำเข้าคนนี้</button></span></div></div>`;
+  }
+  return `<div class="sc-card ${ready?'ok':f?'w':''}"><button type="button" class="sc-head" data-tg="${pi}"><i class="num">${pi+1}</i><span class="tt"><b>${no}</b><small>${esc(sm)}</small></span>${chip}<span class="chev">${p.open?'▾':'▸'}</span></button>${strip}${body}</div>`;
+}
+function reviewHtml(){
+  const pend=pending();
+  if(!SCAN.list.length)return `<div class="sc-empty"><div class="ic">🔍</div><b>ไม่พบข้อมูลที่อ่านได้</b><span class="mut">ตรวจสอบว่าเป็นหน้าแบบสอบถาม v.2 สแกนตรงและชัดเจน</span><button class="btn" id="scReset">ลองใหม่</button></div>`;
+  const rd=pend.filter(i=>complete(SCAN.list[i])&&flagCnt(SCAN.list[i])===0),nd=SCAN.list.filter(p=>p.done).length;
+  const sum=`<div class="sc-sum"><div><b>${SCAN.list.length}</b><span>ผู้ตอบที่พบ</span></div><div class="g"><b>${rd.length}</b><span>พร้อมนำเข้า</span></div><div class="w"><b>${pend.length-rd.length}</b><span>ควรตรวจ</span></div><div class="d"><b>${nd}</b><span>นำเข้าแล้ว</span></div></div>`;
+  const cards=SCAN.list.map((_,i)=>`<div data-card="${i}">${cardHtml(i)}</div>`).join('');
+  const fin=!pend.length?`<div class="sc-done"><div class="ic">✅</div><b>เสร็จสิ้น นำเข้า ${nd} ราย</b><span class="mut">ข้อมูลอยู่ในแท็บ "คำตอบ" และ "แดชบอร์ด" แล้ว (ที่มา = สแกนกระดาษ)</span><div><button class="btn" id="scGoAns">ดูแท็บคำตอบ</button> <button class="btn sec" id="scReset">นำเข้าชุดใหม่</button></div></div>`:'';
+  const bar=pend.length?`<div class="sc-bar"><button class="btn sec sm" id="scReset" type="button">เริ่มใหม่</button><button class="btn" id="scImpAll" type="button" ${rd.length?'':'disabled'}>นำเข้าที่พร้อมทั้งหมด (${rd.length})</button></div>`:'';
+  return sum+fin+cards+bar;
+}
+function renderScanUI(){
+  const el=document.getElementById('scanCard');if(!el)return;
+  const inner={pick:pickHtml,reading:readingHtml,review:reviewHtml}[SCAN.stage]();
+  el.innerHTML=`<h2>📄 นำเข้าจากแบบสอบถามกระดาษ</h2><p class="mut" style="margin-top:-4px">สแกนแบบสอบถามที่ผู้ตอบติ๊ก ✓ แล้ว ระบบอ่านข้อมูลให้ จากนั้นตรวจทานก่อนนำเข้า</p>${scanSteps()}${inner}`;
+}
+function setFiles(fl){const ok=[...fl].filter(f=>f.type==='application/pdf'||f.type.startsWith('image/')||/\.(pdf|jpe?g|png)$/i.test(f.name));if(ok.length<fl.length)toast('ข้ามไฟล์ที่ไม่ใช่ภาพ/PDF');SCAN.files=SCAN.files.concat(ok);renderScanUI()}
 async function importScan(pi){
   const p=SCAN.list[pi];if(!p||p.done||p.skipped)return true;
-  const miss=DEMO.find(q=>!p.demo[q.k]);if(miss){toast(`ผู้ตอบคนที่ ${pi+1}: ยังไม่ได้เลือก "${miss.label.replace(/^\d+\.\s*/,'')}"`);return false}
-  const na=p.ans.findIndex(a=>a.v==null);if(na>=0){toast(`ผู้ตอบคนที่ ${pi+1}: ยังไม่ได้เลือกคำตอบข้อ ${na<25?'EI':'TW'} ${na%25+1}`);return false}
+  const miss=DEMO.find(q=>!p.demo[q.k]);if(miss){toast(`ผู้ตอบคนที่ ${pi+1}: ยังไม่ได้เลือก "${miss.label.replace(/^\d+\.\s*/,'')}"`);p.open=true;return false}
+  const na=p.ans.findIndex(a=>a.v==null);if(na>=0){toast(`ผู้ตอบคนที่ ${pi+1}: ยังไม่ได้เลือกคำตอบ ${na<25?'EI':'TW'} ข้อ ${na%25+1}`);p.open=true;return false}
   const body={position:p.demo.position,gender:p.demo.gender,age:p.demo.age,education:p.demo.education,experience:p.demo.experience,schoolSize:p.demo.schoolSize,ei:p.ans.slice(0,25).map(a=>a.v),tw:p.ans.slice(25).map(a=>a.v)};
-  try{await db.collection('responses').add({createdAt:firebase.firestore.FieldValue.serverTimestamp(),...body});p.done=true;RES.unshift({id:'local'+Date.now()+'_'+pi,createdAt:null,...body});return true}
-  catch(e){console.error(e);toast('นำเข้าไม่สำเร็จ: '+e.message);return false}
+  try{await db.collection('responses').add({createdAt:firebase.firestore.FieldValue.serverTimestamp(),source:'scan',...body});p.done=true;RES.unshift({id:'local'+Date.now()+'_'+pi,createdAt:{toDate:()=>new Date()},source:'scan',...body});return true}
+  catch(e){console.error(e);toast(/permission/i.test(e.message)?'นำเข้าไม่ได้: ต้อง Publish firestore.rules ใหม่ก่อน (เพิ่มฟิลด์ source)':'นำเข้าไม่สำเร็จ: '+e.message,5200);return false}
 }
 function bindScan(){
-  const files=$('#scanFiles');$('#btnScan').onclick=async()=>{if(!files.files.length){toast('เลือกไฟล์ภาพหรือ PDF ก่อน');return}$('#btnScan').disabled=true;try{await runScan([...files.files])}catch(e){console.error(e);toast('อ่านไม่สำเร็จ: '+e.message)}$('#btnScan').disabled=false};
-  const out=$('#scanOut');
-  out.addEventListener('change',e=>{const t=e.target;
-    if(t.matches('[data-d]')){const[pi,k]=t.dataset.d.split(':'),p=SCAN.list[+pi];p.demo[k]=t.value||null;p.dconf[k]=t.value?'ok':'none';t.parentElement.classList.toggle('warn',!t.value)}
-    else if(t.matches('[data-a]')){const[pi,i]=t.dataset.a.split(':').map(Number);SCAN.list[pi].ans[i]={v:+t.value,conf:'ok'};const row=t.closest('.ar');row.classList.remove('warn');row.querySelector('.ac').textContent=''}
-    else return;
-    const card=t.closest('.rv'),p=SCAN.list[+card.dataset.p],f=flagCnt(p),b=card.querySelector('.flg');b.textContent=f?f+' รายการควรตรวจ':'อ่านได้ครบ';b.style.background=f?'#d97706':'#16a34a'});
-  out.addEventListener('click',async e=>{
-    const imp=e.target.closest('[data-imp]'),skip=e.target.closest('[data-skip]');
-    if(imp){imp.disabled=true;if(await importScan(+imp.dataset.imp)){toast('นำเข้าแล้ว');renderScanReview()}else imp.disabled=false}
-    else if(skip){if(!confirm('ข้ามรายการนี้และลบออกจากรายการสแกน?'))return;SCAN.list[+skip.dataset.skip].skipped=true;renderScanReview()}
-    else if(e.target.id==='btnImpAll'){e.target.disabled=true;for(let i=0;i<SCAN.list.length;i++){if(SCAN.list[i].done||SCAN.list[i].skipped)continue;if(!await importScan(i))break}renderScanReview()}
+  const el=document.getElementById('scanCard');renderScanUI();
+  const redraw=pi=>{const c=el.querySelector(`[data-card="${pi}"]`);if(c)c.innerHTML=cardHtml(pi)};
+  el.addEventListener('change',e=>{if(e.target.id==='scanFiles'){setFiles(e.target.files);e.target.value=''}});
+  el.addEventListener('dragover',e=>{if(e.target.closest('#scDrop')){e.preventDefault();e.target.closest('#scDrop').classList.add('hv')}});
+  el.addEventListener('dragleave',e=>{const d=e.target.closest('#scDrop');if(d)d.classList.remove('hv')});
+  el.addEventListener('drop',e=>{if(e.target.closest('#scDrop')){e.preventDefault();setFiles(e.dataTransfer.files)}});
+  el.addEventListener('click',async e=>{
+    const t=e.target,b=t.closest('button');if(!b)return;
+    if(b.dataset.rm!=null){SCAN.files.splice(+b.dataset.rm,1);renderScanUI()}
+    else if(b.id==='btnScan'){b.disabled=true;try{await runScan()}catch(err){console.error(err);toast('อ่านไม่สำเร็จ: '+err.message);SCAN.stage='pick';renderScanUI()}}
+    else if(b.dataset.tg!=null){const p=SCAN.list[+b.dataset.tg];p.open=!p.open;redraw(+b.dataset.tg)}
+    else if(b.dataset.d){const[pi,k,v]=b.dataset.d.split('|'),p=SCAN.list[+pi];p.demo[k]=v;p.dconf[k]='ok';redraw(+pi);renderSummaryOnly()}
+    else if(b.dataset.a){const[pi,i,v]=b.dataset.a.split('|').map(Number),p=SCAN.list[pi];p.ans[i]={v,conf:'ok'};redraw(pi);renderSummaryOnly()}
+    else if(b.dataset.skip!=null){if(confirm('ข้ามรายการนี้ (ไม่นำเข้า)?')){SCAN.list[+b.dataset.skip].skipped=true;renderScanUI()}}
+    else if(b.dataset.imp!=null){b.disabled=true;const pi=+b.dataset.imp;if(await importScan(pi)){toast('นำเข้าแล้ว');renderScanUI()}else{renderScanUI()}}
+    else if(b.id==='scImpAll'){b.disabled=true;let n=0;for(const i of pending()){const p=SCAN.list[i];if(!complete(p)||flagCnt(p))continue;if(await importScan(i))n++;else break}toast(n?`นำเข้า ${n} ราย`:'ยังไม่มีรายที่นำเข้าได้');renderScanUI()}
+    else if(b.id==='scReset'){SCAN.files=[];SCAN.list=[];SCAN.tiles=[];SCAN.stage='pick';renderScanUI()}
+    else if(b.id==='scGoAns'){adminTab='ans';document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t==='ans'));renderPane()}
   });
-  renderScanReview();
+  function renderSummaryOnly(){const s=el.querySelector('.sc-sum'),bar=el.querySelector('.sc-bar');if(!s)return;const tmp=document.createElement('div');tmp.innerHTML=reviewHtml();const ns=tmp.querySelector('.sc-sum');if(ns)s.innerHTML=ns.innerHTML;const nb=tmp.querySelector('.sc-bar');if(bar&&nb)bar.innerHTML=nb.innerHTML}
 }
 
 function exportXlsx(){
-  const hdr=['ลำดับ','วันเวลา','ตำแหน่ง','เพศ','อายุ','ระดับการศึกษา','ประสบการณ์','ขนาดสถานศึกษา',...Array.from({length:25},(_,i)=>'EI'+(i+1)),...Array.from({length:25},(_,i)=>'TW'+(i+1))];
+  const hdr=['ลำดับ','วันเวลา','ที่มาข้อมูล','ตำแหน่ง','เพศ','อายุ','ระดับการศึกษา','ประสบการณ์','ขนาดสถานศึกษา',...Array.from({length:25},(_,i)=>'EI'+(i+1)),...Array.from({length:25},(_,i)=>'TW'+(i+1))];
   const asc=[...RES].reverse();
-  const rows=asc.map((r,i)=>[i+1,fmt(r.createdAt),r.position,r.gender,r.age,r.education,r.experience,r.schoolSize,...r.ei,...r.tw]);
+  const rows=asc.map((r,i)=>[i+1,fmt(r.createdAt),r.source==='scan'?'สแกนกระดาษ':'ตอบออนไลน์',r.position,r.gender,r.age,r.education,r.experience,r.schoolSize,...r.ei,...r.tw]);
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([hdr,...rows]),'คำตอบ');
   const wasc=[...WHO].reverse();
