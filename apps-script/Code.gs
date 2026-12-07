@@ -412,7 +412,7 @@ function buildInstantHtml_(entry, quotaLeft, reserve) {
     rowHtml_('เพศ / อายุ', entry.gender + ' · ' + entry.age),
     rowHtml_('การศึกษา / ประสบการณ์', entry.education + ' · ' + entry.experience),
     rowHtml_('ขนาดสถานศึกษา', 'ขนาด' + entry.schoolSize),
-    rowHtml_('ค่าเฉลี่ยคะแนน', 'EI: <b>' + escHtml_(entry.eiAvg) + '</b> · TW: <b>' + escHtml_(entry.twAvg) + '</b> · รวม: <b>' + escHtml_(entry.allAvg) + '</b>'),
+    rowHtml_('ค่าเฉลี่ยคะแนน', 'EI: <b>' + escHtml_(entry.eiAvg) + '</b> · TW: <b>' + escHtml_(entry.twAvg) + '</b> · รวม: <b>' + escHtml_(entry.allAvg) + '</b>', true),
     '</table>',
     '<p style="margin-top:14px"><a href="' + CONFIG.SITE_URL + '" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:8px 16px;border-radius:999px">เปิดดูผลในหน้าเว็บ</a></p>',
     '<p style="color:#64748b;font-size:12px;margin-top:14px">โควต้าส่งอีเมลคงเหลือวันนี้: ' + quotaLeft + ' ฉบับ (สลับเป็นสรุปรายวันอัตโนมัติเมื่อเหลือ ≤ ' + reserve + ' ฉบับ)</p>',
@@ -505,8 +505,9 @@ function buildSummaryHtml_(state, items, quotaLeft) {
   ].join('');
 }
 
-function rowHtml_(k, v) {
-  return '<tr><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;color:#64748b;width:160px">' + escHtml_(k) + '</td><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">' + escHtml_(v) + '</td></tr>';
+function rowHtml_(k, v, isRawHtml) {
+  const val = isRawHtml ? String(v == null ? '' : v) : escHtml_(v);
+  return '<tr><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;color:#64748b;width:160px">' + escHtml_(k) + '</td><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">' + val + '</td></tr>';
 }
 
 function tdHtml_(v) {

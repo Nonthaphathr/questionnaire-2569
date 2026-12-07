@@ -13,7 +13,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
 body{margin:0;font-family:'Sarabun','TH SarabunPSK',system-ui,sans-serif;font-size:18px;line-height:1.6;color:var(--ink);background:var(--bg)}
-.wrap{max-width:820px;margin:0 auto;padding:16px 14px 90px}
+.wrap{max-width:820px;margin:0 auto;padding:16px 14px 115px}
 .card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(15,23,42,.08),0 8px 24px rgba(15,23,42,.05);padding:22px 20px;margin-bottom:16px}
 .hero{background:linear-gradient(135deg,var(--pri),#0e7490);color:#fff;border-radius:var(--r);padding:26px 22px;margin-bottom:16px}
 .hero small{opacity:.85;letter-spacing:.3px}
@@ -63,7 +63,7 @@ ol.notes{padding-left:1.2em;margin:.5em 0}ol.notes li{margin:.35em 0}
 .scale input:checked+span em{color:#d1fae5}
 .scale input:focus-visible+span{outline:3px solid #5eead4}
 .item.touched .n{background:var(--pri);color:#fff}
-@media(max-width:520px){body{font-size:17px}.scale{margin-left:0}.scale span em{display:none}.scale span{min-height:50px}.wrap{padding:10px 10px 90px}.card{padding:18px 14px}.top{margin:0 -10px 10px;padding:8px 10px}}
+@media(max-width:520px){body{font-size:17px}.scale{margin-left:0}.scale span em{display:none}.scale span{min-height:50px}.wrap{padding:10px 10px 115px}.card{padding:18px 14px}.top{margin:0 -10px 10px;padding:8px 10px}}
 .submitbar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;z-index:15}
 /* inputs */
 input[type=text],input[type=password],input[type=email],input[type=url],input[type=number]{width:100%;font:inherit;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff}
@@ -223,8 +223,8 @@ textarea.f{width:100%;font:inherit;padding:10px 14px;border:2px solid var(--line
       <div class="legend" id="leg3"></div>
       <div id="items3"></div>
     </div>
-    <div class="submitbar"><button class="btn sec" id="btnClear" type="button">ล้างคำตอบ</button><button class="btn" id="btnSubmit">ส่งแบบสอบถาม</button></div>
   </section>
+  <div class="submitbar hidden" id="submitbar"><button class="btn sec" id="btnClear" type="button">ล้างคำตอบ</button><button class="btn" id="btnSubmit">ส่งแบบสอบถาม</button></div>
 
   <!-- ===== ขอบคุณ ===== -->
   <section id="vThanks" class="hidden">
@@ -364,7 +364,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(m,ms=2600){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
 let stage='intro';
-function show(id){stage={vIntro:'intro',vForm:'form',vThanks:'thanks'}[id];['vIntro','vForm','vThanks'].forEach(x=>{const e=$('#'+x);e.classList.toggle('hidden',x!==id);if(x===id){e.classList.remove('fadein');void e.offsetWidth;e.classList.add('fadein')}});window.scrollTo(0,0)}
+function show(id){stage={vIntro:'intro',vForm:'form',vThanks:'thanks'}[id];['vIntro','vForm','vThanks'].forEach(x=>{const e=$('#'+x);e.classList.toggle('hidden',x!==id);if(x===id){e.classList.remove('fadein');void e.offsetWidth;e.classList.add('fadein')}});$('#submitbar').classList.toggle('hidden',id!=='vForm');window.scrollTo(0,0)}
 
 /* ====== Firebase ====== */
 firebase.initializeApp(FB_CONFIG);
