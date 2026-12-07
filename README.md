@@ -4,3 +4,4 @@
 
 - `index.html` ฟอร์มไฟล์เดียว (Firebase Firestore + Auth)
 - `firestore.rules` กฎความปลอดภัยของ Firestore
+- `apps-script/Code.gs` สคริปต์แจ้งเตือนเข้าอีเมลเมื่อมีคำตอบใหม่ และสลับเป็นสรุปรายวันเมื่อใกล้ชนโควต้า (ดูวิธีตั้งค่าใน `apps-script/README.md`)

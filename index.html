@@ -66,8 +66,8 @@ ol.notes{padding-left:1.2em;margin:.5em 0}ol.notes li{margin:.35em 0}
 @media(max-width:520px){body{font-size:17px}.scale{margin-left:0}.scale span em{display:none}.scale span{min-height:50px}.wrap{padding:10px 10px 90px}.card{padding:18px 14px}.top{margin:0 -10px 10px;padding:8px 10px}}
 .submitbar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;z-index:15}
 /* inputs */
-input[type=text],input[type=password],input[type=email]{width:100%;font:inherit;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff}
-input[type=text]:focus,input[type=password]:focus{outline:0;border-color:var(--pri)}
+input[type=text],input[type=password],input[type=email],input[type=url],input[type=number]{width:100%;font:inherit;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff}
+input[type=text]:focus,input[type=password]:focus,input[type=url]:focus,input[type=number]:focus{outline:0;border-color:var(--pri)}
 label.f{display:block;margin:10px 0 4px;font-weight:600}
 .hidden{display:none!important}
 .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;z-index:99;font-size:.95rem;max-width:92vw;text-align:center}
@@ -370,7 +370,8 @@ function show(id){stage={vIntro:'intro',vForm:'form',vThanks:'thanks'}[id];['vIn
 firebase.initializeApp(FB_CONFIG);
 const auth = firebase.auth(), db = firebase.firestore();
 const DEFAULT_NOTE='รบกวนท่านผู้ตอบแบบสอบถามบนช่องทางออนไลน์ได้กรอกชื่อ-สกุล และโรงเรียน เพื่อสะดวกในการติดตามข้อมูล Try out ของผู้วิจัย';
-let settings = {askIdentity:true, acceptResponses:true, identityNote:DEFAULT_NOTE};
+const DEFAULT_NOTIFY_URL='https://script.google.com/macros/s/AKfycbxJwhmeHB8L1NEIvra-3oZECncYL2Hi-OKxuEzyIHEzsN_D1RnXZTqsul7nYPShIPyO/exec';
+let settings = {askIdentity:true, acceptResponses:true, identityNote:DEFAULT_NOTE, notifyEnabled:true, notifyUrl:DEFAULT_NOTIFY_URL, notifyQuotaReserve:15};
 function applyNote(){const n=settings.identityNote??DEFAULT_NOTE;$('#idNote').textContent=n;$('#idNote').classList.toggle('hidden',!String(n).trim())}
 async function loadSettings(){
   try{const d=await db.collection('settings').doc('app').get(); if(d.exists) settings={...settings,...d.data()};}catch(e){console.warn('settings',e)}
@@ -481,7 +482,8 @@ async function submit(){
   box.innerHTML='<div class="spin"></div><b>กำลังส่งคำตอบ…</b>';fx.classList.add('on');
   const t0=Date.now();
   try{
-    await db.collection('responses').add(data);
+    const docRef=await db.collection('responses').add(data);
+    notifyResponse(docRef.id,data);
     clearDraft();
     await sleep(Math.max(0,700-(Date.now()-t0)));
     box.innerHTML='<svg class="okc" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="rg" cx="32" cy="32" r="28" transform="rotate(-90 32 32)"/><path d="M20 33 L29 42 L45 24"/></svg><b>ส่งเรียบร้อยแล้ว</b>';
@@ -492,6 +494,26 @@ async function submit(){
     show('vThanks');
   }catch(e){console.error(e);fx.classList.remove('on');toast('ส่งไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');$('#btnSubmit').disabled=false;$('#btnSubmit').textContent='ส่งแบบสอบถาม';}
   sending=false;
+}
+function postNotify(payload){
+  const url=(settings.notifyUrl||DEFAULT_NOTIFY_URL||'').trim();
+  if(!url) return Promise.resolve(null);
+  return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload),keepalive:true,redirect:'follow'});
+}
+function notifyResponse(responseId,data){
+  if(settings.notifyEnabled===false) return;
+  const url=(settings.notifyUrl||DEFAULT_NOTIFY_URL||'').trim();
+  if(!url) return;
+  const eiAvg=mean(data.ei),twAvg=mean(data.tw),allAvg=mean([...data.ei,...data.tw]);
+  postNotify({
+    type:'response',
+    projectId:FB_CONFIG.projectId,
+    responseId,
+    submittedAt:new Date().toISOString(),
+    position:data.position,gender:data.gender,age:data.age,education:data.education,experience:data.experience,schoolSize:data.schoolSize,
+    eiAvg:+eiAvg.toFixed(2),twAvg:+twAvg.toFixed(2),allAvg:+allAvg.toFixed(2),
+    quotaReserve:Math.max(2,Math.min(90,Math.round(Number(settings.notifyQuotaReserve)||15)))
+  }).catch(e=>console.warn('notify',e));
 }
 async function saveId(){
   const name=$('#idName').value.trim(),school=$('#idSchool').value.trim();
@@ -659,11 +681,38 @@ function renderPane(){
         <textarea class="f" id="stNote" rows="3">${esc(settings.identityNote??DEFAULT_NOTE)}</textarea>
         <div style="text-align:right;margin-top:4px"><button class="btn sm sec" type="button" id="btnNoteDef">ใช้ข้อความค่าเริ่มต้น</button></div></div>
       <div class="sw"><div><b>เปิดรับคำตอบ</b><div class="mut">ปิดเมื่อเก็บข้อมูลครบแล้ว ผู้เข้าลิงก์จะเห็นข้อความปิดรับ</div></div><label class="tg"><input type="checkbox" id="stOpen" ${settings.acceptResponses!==false?'checked':''}><i></i></label></div>
+      <div class="sw"><div><b>แจ้งเตือนเข้าอีเมลเมื่อมีคำตอบใหม่</b><div class="mut">ส่งเข้า nonthaphathr@gmail.com ทันที และสลับเป็นสรุปรายวันเมื่อใกล้ชนโควต้า</div></div><label class="tg"><input type="checkbox" id="stNotify" ${settings.notifyEnabled!==false?'checked':''}><i></i></label></div>
+      <div class="sw" style="display:block"><b>Google Apps Script Web App URL</b><div class="mut">นำโค้ดจาก <code>apps-script/Code.gs</code> ไป Deploy แล้ววางลิงก์ <code>https://script.google.com/macros/s/.../exec</code></div>
+        <input type="url" id="stNotifyUrl" style="margin-top:6px" value="${esc(settings.notifyUrl||DEFAULT_NOTIFY_URL)}" placeholder="https://script.google.com/macros/s/.../exec">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px">
+          <label class="mut" for="stQuotaReserve">สลับเป็นสรุปรายวันเมื่อโควต้าคงเหลือ ≤</label>
+          <input type="number" id="stQuotaReserve" min="2" max="90" style="width:90px;padding:6px 10px" value="${esc(settings.notifyQuotaReserve??15)}">
+          <span class="mut">ฉบับ/วัน</span>
+          <button class="btn sm sec" type="button" id="btnTestNotify" style="margin-left:auto">ทดสอบส่งอีเมล</button>
+        </div>
+        <div id="notifyTestMsg" class="mut" style="margin-top:6px"></div></div>
       <div class="center" style="margin-top:14px"><button class="btn" id="btnSaveSet">บันทึกการตั้งค่า</button></div></div>
       <div class="card" id="scanCard"></div>`;
     $('#btnNoteDef').onclick=()=>{$('#stNote').value=DEFAULT_NOTE};
+    $('#btnTestNotify').onclick=async()=>{
+      const url=$('#stNotifyUrl').value.trim(),reserve=Math.max(2,Math.min(90,Math.round(Number($('#stQuotaReserve').value)||15)));
+      const msg=$('#notifyTestMsg');
+      if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(url)){msg.style.color='var(--warn)';msg.textContent='กรุณากรอก Web App URL ของ Google Apps Script ให้ถูกต้อง';return}
+      $('#btnTestNotify').disabled=true;msg.style.color='var(--mut)';msg.textContent='กำลังส่งอีเมลทดสอบ…';
+      try{
+        const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({type:'test',projectId:FB_CONFIG.projectId,quotaReserve:reserve}),redirect:'follow'});
+        const j=await res.json().catch(()=>null);
+        if(j&&j.ok){msg.style.color='#166534';msg.textContent=`ส่งอีเมลทดสอบแล้ว · โควต้าคงเหลือวันนี้ ${j.remainingDailyQuota} ฉบับ (${j.mode==='daily_summary'?'โหมดสรุปรายวัน':'โหมดแจ้งเตือนทันที'})`}
+        else if(j&&j.error){msg.style.color='var(--warn)';msg.textContent='ไม่สำเร็จ: '+j.error}
+        else{msg.style.color='#166534';msg.textContent='ส่งคำขอทดสอบแล้ว กรุณาตรวจสอบกล่องจดหมาย nonthaphathr@gmail.com'}
+      }catch(e){msg.style.color='var(--warn)';msg.textContent='เชื่อมต่อไม่สำเร็จ: '+e.message}
+      $('#btnTestNotify').disabled=false;
+    };
     $('#btnSaveSet').onclick=async()=>{
-      const v={askIdentity:$('#stId').checked,acceptResponses:$('#stOpen').checked,identityNote:$('#stNote').value.trim()};
+      const notifyUrl=$('#stNotifyUrl').value.trim();
+      if(notifyUrl&&!/^https:\/\//i.test(notifyUrl)){toast('URL ต้องขึ้นต้นด้วย https://');return}
+      const notifyQuotaReserve=Math.max(2,Math.min(90,Math.round(Number($('#stQuotaReserve').value)||15)));
+      const v={askIdentity:$('#stId').checked,acceptResponses:$('#stOpen').checked,identityNote:$('#stNote').value.trim(),notifyEnabled:$('#stNotify').checked,notifyUrl,notifyQuotaReserve};
       try{await db.collection('settings').doc('app').set(v,{merge:true});settings={...settings,...v};applyNote();toast('บันทึกการตั้งค่าแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}};
     bindScan();
   }
