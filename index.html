@@ -534,6 +534,21 @@ function otsuT(g){const h=new Uint32Array(256);for(let i=0;i<g.length;i++)h[g[i]
 function hRun(ink,w,y){let best=0,bs=0,be=0,cs=-1,gap=0,last=-1;const o=y*w;for(let x=0;x<w;x++){if(ink[o+x]){if(cs<0)cs=x;last=x;gap=0}else if(cs>=0){gap++;if(gap>3){const L=last-cs+1;if(L>best){best=L;bs=cs;be=last}cs=-1;gap=0}}}if(cs>=0){const L=last-cs+1;if(L>best){best=L;bs=cs;be=last}}return [best,bs,be]}
 function clusterIdx(arr,gap){const out=[];let s=null,p=null;for(const v of arr){if(s===null)s=v;else if(v-p>gap){out.push([s,p]);s=v}p=v}if(s!==null)out.push([s,p]);return out.map(([a,b])=>({c:(a+b)/2,a,b}))}
 function inkMap(g,w,h){const T=Math.min(190,Math.max(90,otsuT(g)));const ink=new Uint8Array(w*h);for(let i=0;i<ink.length;i++)ink[i]=g[i]<T?1:0;return ink}
+/* แผนที่รอยปากกา: เทียบความเข้มกับพื้นกระดาษรอบ ๆ (ไวต่อหมึกจาง/ดินสอ/ปากกาสี และเส้นบาง) */
+function markMap(gm,w,h){
+  const B=24,bw=Math.ceil(w/B),bh=Math.ceil(h/B),blk=new Uint8Array(bw*bh),hist=new Uint32Array(256);
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){hist.fill(0);let n=0;const y1=Math.min(h,by*B+B),x1=Math.min(w,bx*B+B);
+    for(let y=by*B;y<y1;y++){const o=y*w;for(let x=bx*B;x<x1;x++){hist[gm[o+x]]++;n++}}
+    let k=Math.floor(n*0.2),v=255;while(v>0&&k>0){k-=hist[v];if(k>0)v--}blk[by*bw+bx]=v}
+  const bg=new Uint8Array(bw*bh);
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){let m=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=by+dy,xx=bx+dx;if(yy<0||xx<0||yy>=bh||xx>=bw)continue;const v=blk[yy*bw+xx];if(v>m)m=v}bg[by*bw+bx]=m}
+  const mk=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){const o=y*w,br=((y/B)|0)*bw;for(let x=0;x<w;x++){const b=bg[br+((x/B)|0)],d=b-gm[o+x];if(d>=Math.max(30,0.16*b))mk[o+x]=1}}
+  return mk;
+}
+/* นับพิกเซลรอยขีด ตัดจุดรบกวนที่อยู่โดด ๆ */
+function markIn(mk,w,x0,x1,y0,y1){const h=mk.length/w;x0=Math.max(1,Math.round(x0));x1=Math.min(w-1,Math.round(x1));y0=Math.max(1,Math.round(y0));y1=Math.min(h-1,Math.round(y1));let n=0;
+  for(let y=y0;y<y1;y++){const o=y*w;for(let x=x0;x<x1;x++){const i=o+x;if(!mk[i])continue;if(mk[i-1]|mk[i+1]|mk[i-w]|mk[i+w]|mk[i-w-1]|mk[i-w+1]|mk[i+w-1]|mk[i+w+1])n++}}return n}
 function inkIn(ink,w,x0,x1,y0,y1){x0=Math.max(0,Math.round(x0));x1=Math.round(x1);y0=Math.max(0,Math.round(y0));y1=Math.round(y1);const h=ink.length/w;x1=Math.min(w,x1);y1=Math.min(h,y1);let n=0;for(let y=y0;y<y1;y++){const o=y*w;for(let x=x0;x<x1;x++)n+=ink[o+x]}return n}
 function colCov(ink,w,x0,x1,y0,y1){let n=0;for(let y=y0;y<y1;y++){const o=y*w;for(let x=x0;x<x1;x++)if(ink[o+x]){n++;break}}return n/Math.max(1,y1-y0)}
 function findTables(ink,w,h){
@@ -566,8 +581,8 @@ function rotateGray(g,w,h,deg){
   return o;
 }
 function deskewGray(g,w,h){const a=estSkew(g,w,h);return Math.abs(a)<0.08?{g,angle:0}:{g:rotateGray(g,w,h,a),angle:a}}
-function omrPage(g,w,h){
-  const ink=inkMap(g,w,h),ts=findTables(ink,w,h),rows=[];let rate=false,demo=null,demoVl=null;
+function omrPage(g,w,h,gm){
+  const ink=inkMap(g,w,h),mk=markMap(gm||g,w,h),ts=findTables(ink,w,h),rows=[];let rate=false,demo=null,demoVl=null;
   for(const t of ts){
     if(t.vl.length>=6){
       rate=true;const bx=t.vl.slice(-6);
@@ -575,20 +590,21 @@ function omrPage(g,w,h){
         const ya=Math.round(t.hl[i]),yb=Math.round(t.hl[i+1]);if(yb-ya<22)continue;
         let cov=0;for(let j=1;j<=4;j++)cov+=colCov(ink,w,Math.round(bx[j])-2,Math.round(bx[j])+3,ya+4,yb-3);
         if(cov/4<0.6)continue;
-        const c=[];for(let j=0;j<5;j++)c.push(inkIn(ink,w,bx[j]+5,bx[j+1]-4,ya+5,yb-4));
-        rows.push({c,y:ya,yb,bx});
+        const c=[];for(let j=0;j<5;j++)c.push(markIn(mk,w,bx[j]+5,bx[j+1]-4,ya+5,yb-4));
+        rows.push({c,y:ya,yb,bx,area:Math.max(1,(bx[1]-bx[0]-9)*(yb-ya-9))});
       }
     }else if(t.hl.length>=7){demo=t.hl;demoVl=t.vl}
   }
-  if(rate)return {kind:'rate',rows,ink};
-  if(demo)return {kind:'table',hl:demo,vl:demoVl,ink};
-  return {kind:'none',ink};
+  if(rate)return {kind:'rate',rows,ink,mk};
+  if(demo)return {kind:'table',hl:demo,vl:demoVl,ink,mk};
+  return {kind:'none',ink,mk};
 }
-function decideRow(c){
-  if(c.filter(v=>v>=45).length>=4)return {hdr:true};
-  const o=c.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]),b=o[0][0],s=o[1][0];
-  if(b<20)return {v:null,conf:'none'};
-  let conf='ok';if(b<45)conf='weak';else if(s>=45&&s>=0.45*b)conf='multi';
+function decideRow(c,area){
+  area=area||3000;const o=c.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]),b=o[0][0],s=o[1][0],base=o[2][0];
+  if(o[3][0]>=Math.max(30,area*0.008)&&o[3][0]>=0.3*b)return {hdr:true};
+  const sig=b-base,lo=Math.max(7,area*0.0022);
+  if(sig<lo)return {v:null,conf:'none'};
+  let conf='ok';if(s-base>=Math.max(lo,0.45*sig))conf='multi';else if(sig<Math.max(16,area*0.005))conf='weak';
   return {v:5-o[0][1],conf};
 }
 const DEMO_VALS=[['ผู้บริหาร','ครู'],['ชาย','หญิง'],['ต่ำกว่า 30 ปี','30 – 39 ปี','40 – 49 ปี','50 ปีขึ้นไป'],['ปริญญาตรี','ปริญญาโท','ปริญญาเอก'],['ต่ำกว่า 10 ปี','10 – 20 ปี','มากกว่า 20 ปี'],['เล็ก','กลาง','ใหญ่','ใหญ่พิเศษ']];
@@ -606,13 +622,13 @@ function tplPairs(ink,w,H,qi,xa,sc){
   const okc=P.every(p=>colCov(ink,w,Math.round(p.xl)-2,Math.round(p.xl)+3,Math.round(p.y0)+2,Math.round(p.y1)-2)>=0.5||colCov(ink,w,Math.round(p.xr)-2,Math.round(p.xr)+3,Math.round(p.y0)+2,Math.round(p.y1)-2)>=0.5);
   return okc?P:null;
 }
-function pickMark(ink,w,pairs,vals){
-  const fr=pairs.map(b=>{const ar=Math.max(1,(b.xr-b.xl-8)*(b.y1-b.y0-8));return inkIn(ink,w,b.xl+4,b.xr-4,b.y0+4,b.y1-4)/ar});
-  const o=fr.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
-  if(o[0][0]<0.05)return {v:null,conf:'none'};
-  return {v:vals[o[0][1]],conf:o[1][0]>=0.5*o[0][0]?'multi':(o[0][0]<0.10?'weak':'ok')};
+function pickMark(mk,w,pairs,vals){
+  const sc=pairs.map(b=>{const ht=b.y1-b.y0,x0=b.xl+4,x1=b.xr-3,y0=b.y0-0.35*ht,y1=b.y1-3;return {n:markIn(mk,w,x0,x1,y0,y1),ar:Math.max(1,(x1-x0)*(y1-y0))}});
+  const ar=sc.reduce((a,b)=>a+b.ar,0)/sc.length,o=sc.map((v,i)=>[v.n,i]).sort((a,b)=>b[0]-a[0]),base=o.length>2?o[2][0]:0,b=o[0][0]-base,s=o[1][0]-base,lo=Math.max(6,ar*0.02);
+  if(b<lo)return {v:null,conf:'none'};
+  return {v:vals[o[0][1]],conf:s>=Math.max(lo,0.45*b)?'multi':(b<Math.max(14,ar*0.05)?'weak':'ok')};
 }
-function matchDemo(ink,w,hl,vl){
+function matchDemo(ink,w,hl,vl,mk){mk=mk||ink;
   const none=DEMO_VALS.map(()=>({v:null,conf:'none'})),H=hl.slice(-8);if(H.length<8)return none;
   let stems=DEMO_VALS.map((_,q)=>bracketStems(ink,w,Math.round(H[1+q]),Math.round(H[2+q])));
   const hh={};stems.flat().forEach(s=>hh[s.h]=(hh[s.h]||0)+1);let m=0,mc=0;Object.entries(hh).forEach(([k,c])=>{if(c>mc){mc=c;m=+k}});
@@ -627,8 +643,8 @@ function matchDemo(ink,w,hl,vl){
     if(pairs.length<vals.length){const orph=[];stems[qi].forEach(s=>{if(Math.abs(s.h-best.h)<=4&&!pairs.some(p=>Math.abs(p.xl-s.c)<=5||Math.abs(p.xr-s.c)<=5)&&!stems[qi].some(t=>t!==s&&Math.abs(t.c-s.c-best.d)<=3&&Math.abs(t.y0-s.y0)<=5))orph.push({xl:s.c,xr:s.c+best.d,y0:s.y0,y1:s.y1,orphan:1})});
       if(pairs.length+orph.length===vals.length)pairs=pairs.concat(orph)}
     pairs.sort((a,b)=>(Math.abs(a.y0-b.y0)>10?a.y0-b.y0:a.xl-b.xl));
-    if(pairs.length===vals.length)return pickMark(ink,w,pairs,vals);
-    if(vl&&vl.length>=2){const xa=vl[0],sc=vl[vl.length-1]-xa;if(sc>700&&sc<950){const P=tplPairs(ink,w,H,qi,xa,sc);if(P)return pickMark(ink,w,P,vals)}}
+    if(pairs.length===vals.length)return pickMark(mk,w,pairs,vals);
+    if(vl&&vl.length>=2){const xa=vl[0],sc=vl[vl.length-1]-xa;if(sc>700&&sc<950){const P=tplPairs(ink,w,H,qi,xa,sc);if(P)return pickMark(mk,w,P,vals)}}
     return {v:null,conf:'none'};
   });
 }
@@ -808,6 +824,8 @@ async function fileToPages(f){
     const c=document.createElement('canvas');c.width=SCAN_W;c.height=Math.round(img.naturalHeight*SCAN_W/img.naturalWidth);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return [{name:f.name,c}]}
   finally{URL.revokeObjectURL(url)}
 }
+/* ภาพสีเข้มสุดต่อพิกเซล (min R,G,B) ทำให้หมึกน้ำเงิน/แดง/ดินสอเด่นขึ้นสำหรับตรวจรอยขีด */
+function canvasMinGray(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=Math.min(d[i],d[i+1],d[i+2]);return g}
 function canvasGray(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;return g}
 const sleep0=ms=>new Promise(r=>setTimeout(r,ms));
 async function runScan(){
@@ -818,9 +836,9 @@ async function runScan(){
     let pages;try{pages=await fileToPages(f)}catch(e){SCAN.tiles.push({st:'err',t:'เปิดไฟล์ไม่ได้',n:f.name});continue}
     for(let pi=0;pi<pages.length;pi++){
       const pg=pages[pi];SCAN.prog={fi,fn:SCAN.files.length,name:f.name,pi:pi+1,pn:pages.length};renderScanUI();await sleep0(30);
-      const w=pg.c.width,h=pg.c.height,dg=deskewGray(canvasGray(pg.c),w,h),r=omrPage(dg.g,w,h);
-      if(r.kind==='table'){const p=newP();p.pages.push(pg.name);const m=matchDemo(r.ink,w,r.hl,r.vl);m.forEach((x,i)=>{p.demo[DEMO[i].k]=x.v;p.dconf[DEMO[i].k]=x.conf});SCAN.tiles.push({st:'ok',t:'ตอนที่ 1',n:pg.name})}
-      else if(r.kind==='rate'){let n=0;for(const row of r.rows){const d=decideRow(row.c);if(d.hdr)continue;if(!cur||cur.ans.length>=50)newP();cur.ans.push(d);n++;if(!cur.pages.includes(pg.name))cur.pages.push(pg.name)}SCAN.tiles.push({st:'ok',t:n+' ข้อ',n:pg.name})}
+      const w=pg.c.width,h=pg.c.height,dg=deskewGray(canvasGray(pg.c),w,h),gm0=canvasMinGray(pg.c),gm=dg.angle?rotateGray(gm0,w,h,dg.angle):gm0,r=omrPage(dg.g,w,h,gm);
+      if(r.kind==='table'){const p=newP();p.pages.push(pg.name);const m=matchDemo(r.ink,w,r.hl,r.vl,r.mk);m.forEach((x,i)=>{p.demo[DEMO[i].k]=x.v;p.dconf[DEMO[i].k]=x.conf});SCAN.tiles.push({st:'ok',t:'ตอนที่ 1',n:pg.name})}
+      else if(r.kind==='rate'){let n=0;for(const row of r.rows){const d=decideRow(row.c,row.area);if(d.hdr)continue;if(!cur||cur.ans.length>=50)newP();cur.ans.push(d);n++;if(!cur.pages.includes(pg.name))cur.pages.push(pg.name)}SCAN.tiles.push({st:'ok',t:n+' ข้อ',n:pg.name})}
       else SCAN.tiles.push({st:'skip',t:'ข้าม',n:pg.name+' (ไม่พบตาราง)'});
       pg.c.width=pg.c.height=0;
     }
