@@ -26,6 +26,8 @@ ol.notes{padding-left:1.2em;margin:.5em 0}ol.notes li{margin:.35em 0}
 .btn{appearance:none;border:0;background:var(--pri);color:#fff;font:inherit;font-weight:600;padding:13px 26px;border-radius:999px;cursor:pointer;min-height:48px;transition:.15s}
 .btn:hover{background:var(--pri-d)}.btn:active{transform:scale(.98)}
 .btn.sec{background:#e2e8f0;color:var(--ink)}.btn.sec:hover{background:#cbd5e1}
+.btn.home{padding:6px 14px;min-height:36px;font-size:.9rem;display:inline-flex;align-items:center;gap:6px}
+.top .toprow{display:flex;justify-content:flex-start;align-items:center;margin-bottom:6px}
 .btn.danger{background:#dc2626}.btn.sm{padding:6px 14px;min-height:36px;font-size:.9rem}
 .btn[disabled]{opacity:.55;cursor:wait}
 .center{text-align:center}
@@ -201,7 +203,7 @@ textarea.f{width:100%;font:inherit;padding:10px 14px;border:2px solid var(--line
 
   <!-- ===== ฟอร์ม ===== -->
   <section id="vForm" class="hidden">
-    <div class="top"><div class="row"><span id="progTxt">ตอนที่ 1</span><span id="progNum"></span></div><div class="bar"><i id="progBar"></i></div></div>
+    <div class="top"><div class="toprow"><button type="button" class="btn sec home" id="btnHomeForm">🏠 กลับหน้าหลัก</button></div><div class="row"><span id="progTxt">ตอนที่ 1</span><span id="progNum"></span></div><div class="bar"><i id="progBar"></i></div></div>
 
     <div class="card" id="sec1">
       <h2>ตอนที่ 1 ข้อมูลสถานภาพของผู้ตอบแบบสอบถาม</h2>
@@ -243,6 +245,7 @@ textarea.f{width:100%;font:inherit;padding:10px 14px;border:2px solid var(--line
       <div class="center" style="margin-top:16px"><button class="btn" id="btnId">บันทึกข้อมูล</button></div>
     </div>
     <div class="card center hidden" id="idDone"><p>✅ บันทึกชื่อ–สกุลและโรงเรียนเรียบร้อยแล้ว ขอบคุณครับ/ค่ะ</p></div>
+    <div class="center" style="margin:6px 0 10px"><button type="button" class="btn sec home" id="btnHomeThanks">🏠 กลับหน้าหลัก</button></div>
     <p class="center mut"><a id="lnkNew" style="cursor:pointer;text-decoration:underline">เริ่มตอบแบบสอบถามชุดใหม่บนเครื่องนี้</a></p>
   </section>
 
@@ -422,6 +425,8 @@ function init(){
   $('#btnClear').onclick=()=>{if(!confirm('ล้างคำตอบทั้งหมดที่กรอกไว้และเริ่มใหม่?'))return;clearDraft();location.reload()};
   $('#lnkNew').onclick=()=>{clearDraft();location.reload()};
   $('#btnStart').onclick=()=>{show('vForm');progress()};
+  $('#btnHomeForm').onclick=()=>{if(!confirm('กลับหน้าหลัก? คำตอบที่เลือกไว้จะยังคงอยู่ในเครื่องนี้'))return;show('vIntro')};
+  $('#btnHomeThanks').onclick=()=>{if(!$('#idCard').classList.contains('hidden')&&!confirm('ยังไม่ได้บันทึกชื่อ–สกุลและโรงเรียน ต้องการกลับหน้าหลักเลยหรือไม่?'))return;clearDraft();location.reload()};
   $('#btnSubmit').onclick=submit;
   $('#btnId').onclick=saveId;
   $('#lnkAdmin').onclick=()=>{$('#mLogin').classList.remove('hidden');$('#pw').focus()};
