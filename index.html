@@ -531,7 +531,7 @@ async function saveId(){
 
 /*OMR-START*/
 function otsuT(g){const h=new Uint32Array(256);for(let i=0;i<g.length;i++)h[g[i]]++;const tot=g.length;let sA=0;for(let i=0;i<256;i++)sA+=i*h[i];let wB=0,sB=0,best=0,T=128;for(let t=0;t<256;t++){wB+=h[t];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=t*h[t];const mB=sB/wB,mF=(sA-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;T=t}}return T}
-function hRun(ink,w,y){let best=0,bs=0,be=0,cs=-1,gap=0,last=-1;const o=y*w;for(let x=0;x<w;x++){if(ink[o+x]){if(cs<0)cs=x;last=x;gap=0}else if(cs>=0){gap++;if(gap>3){const L=last-cs+1;if(L>best){best=L;bs=cs;be=last}cs=-1;gap=0}}}if(cs>=0){const L=last-cs+1;if(L>best){best=L;bs=cs;be=last}}return [best,bs,be]}
+function hRun(ink,w,y){let best=0,bs=0,be=0,cs=-1,gap=0,last=-1;const o=y*w;for(let x=0;x<w;x++){if(ink[o+x]){if(cs<0)cs=x;last=x;gap=0}else if(cs>=0){gap++;if(gap>5){const L=last-cs+1;if(L>best){best=L;bs=cs;be=last}cs=-1;gap=0}}}if(cs>=0){const L=last-cs+1;if(L>best){best=L;bs=cs;be=last}}return [best,bs,be]}
 function clusterIdx(arr,gap){const out=[];let s=null,p=null;for(const v of arr){if(s===null)s=v;else if(v-p>gap){out.push([s,p]);s=v}p=v}if(s!==null)out.push([s,p]);return out.map(([a,b])=>({c:(a+b)/2,a,b}))}
 function inkMap(g,w,h){const T=Math.min(190,Math.max(90,otsuT(g)));const ink=new Uint8Array(w*h);for(let i=0;i<ink.length;i++)ink[i]=g[i]<T?1:0;return ink}
 /* แผนที่รอยปากกา: เทียบความเข้มกับพื้นกระดาษรอบ ๆ (ไวต่อหมึกจาง/ดินสอ/ปากกาสี และเส้นบาง) */
@@ -546,6 +546,8 @@ function markMap(gm,w,h){
   for(let y=0;y<h;y++){const o=y*w,br=((y/B)|0)*bw;for(let x=0;x<w;x++){const b=bg[br+((x/B)|0)],d=b-gm[o+x];if(d>=Math.max(30,0.16*b))mk[o+x]=1}}
   return mk;
 }
+/* แผนที่หมึกสี (น้ำเงิน/แดง ฯลฯ) แยกจากตัวพิมพ์สีดำ */
+function chromaMap(gc,gm){const n=gc.length,m=new Uint8Array(n);for(let i=0;i<n;i++)if(gc[i]>=45&&gm[i]<215)m[i]=1;return m}
 /* นับพิกเซลรอยขีด ตัดจุดรบกวนที่อยู่โดด ๆ */
 function markIn(mk,w,x0,x1,y0,y1){const h=mk.length/w;x0=Math.max(1,Math.round(x0));x1=Math.min(w-1,Math.round(x1));y0=Math.max(1,Math.round(y0));y1=Math.min(h-1,Math.round(y1));let n=0;
   for(let y=y0;y<y1;y++){const o=y*w;for(let x=x0;x<x1;x++){const i=o+x;if(!mk[i])continue;if(mk[i-1]|mk[i+1]|mk[i-w]|mk[i+w]|mk[i-w-1]|mk[i-w+1]|mk[i+w-1]|mk[i+w+1])n++}}return n}
@@ -553,13 +555,13 @@ function inkIn(ink,w,x0,x1,y0,y1){x0=Math.max(0,Math.round(x0));x1=Math.round(x1
 function colCov(ink,w,x0,x1,y0,y1){let n=0;for(let y=y0;y<y1;y++){const o=y*w;for(let x=x0;x<x1;x++)if(ink[o+x]){n++;break}}return n/Math.max(1,y1-y0)}
 function findTables(ink,w,h){
   const ys=[];let xa=1e9,xb=-1;
-  const dv=new Uint8Array(ink.length);for(let y=1;y<h-1;y++){const o=y*w;for(let x=0;x<w;x++)dv[o+x]=ink[o+x]|ink[o+x-w]|ink[o+x+w]}
+  const dv=new Uint8Array(ink.length);for(let y=2;y<h-2;y++){const o=y*w;for(let x=0;x<w;x++)dv[o+x]=ink[o+x]|ink[o+x-w]|ink[o+x+w]|ink[o+x-2*w]|ink[o+x+2*w]}
   for(let y=0;y<h;y++){const [L,s,e]=hRun(dv,w,y);if(L>=0.4*w){ys.push(y);if(s<xa)xa=s;if(e>xb)xb=e}}
   const hl=clusterIdx(ys,4).map(o=>o.c),groups=[];let cur=[];
   hl.forEach(v=>{if(cur.length&&v-cur[cur.length-1]>420){groups.push(cur);cur=[]}cur.push(v)});if(cur.length)groups.push(cur);
   return groups.filter(g=>g.length>=3&&g[g.length-1]-g[0]>=100).map(g=>{
     const y0=Math.round(g[0]),y1=Math.round(g[g.length-1]),H=y1-y0,xs=[];
-    for(let x=Math.max(1,xa-4);x<=Math.min(w-2,xb+4);x++){let n=0;for(let y=y0;y<=y1;y++){const i=y*w+x;n+=ink[i-1]|ink[i]|ink[i+1]}if(n>=0.45*H)xs.push(x)}
+    for(let x=Math.max(2,xa-4);x<=Math.min(w-3,xb+4);x++){let n=0;for(let y=y0;y<=y1;y++){const i=y*w+x;n+=ink[i-2]|ink[i-1]|ink[i]|ink[i+1]|ink[i+2]}if(n>=0.45*H)xs.push(x)}
     const vl=clusterIdx(xs,3).map(o=>o.c),hl=g.slice();
     if(vl.length>=6){const x=Math.round(vl[vl.length-3]);let end=y1,gap=0;for(let y=y1+1;y<h-1&&gap<=6;y++){const i=y*w+x;if(ink[i-1]|ink[i]|ink[i+1]){end=y;gap=0}else gap++}if(end-y1>=22)hl.push(end)}
     return {hl,vl};
@@ -580,9 +582,23 @@ function rotateGray(g,w,h,deg){
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=x-cx,dy=y-cy,sx=cx+dx*c-dy*sn,sy=cy+dx*sn+dy*c;if(sx<0||sy<0||sx>=w-1||sy>=h-1)continue;const x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,i=y0*w+x0;o[y*w+x]=(g[i]*(1-fx)+g[i+1]*fx)*(1-fy)+(g[i+w]*(1-fx)+g[i+w+1]*fx)*fy}
   return o;
 }
-function deskewGray(g,w,h){const a=estSkew(g,w,h);return Math.abs(a)<0.08?{g,angle:0}:{g:rotateGray(g,w,h,a),angle:a}}
-function omrPage(g,w,h,gm){
-  const ink=inkMap(g,w,h),mk=markMap(gm||g,w,h),ts=findTables(ink,w,h),rows=[];let rate=false,demo=null,demoVl=null;
+/* แก้ภาพเฉือนแนวตั้ง (เส้นตั้งเอียงแต่เส้นนอนตรง) ที่พบบ่อยจากเครื่องสแกนแบบป้อนกระดาษ */
+function estShear(g,w,h){
+  const T=Math.min(190,Math.max(90,otsuT(g))),xs=[],ys=[];let n=0;
+  for(let i=0;i<g.length;i++)if(g[i]<T)n++;
+  const st=Math.max(1,Math.floor(n/150000));let k=0;
+  for(let y=0;y<h;y++){const o=y*w;for(let x=0;x<w;x++)if(g[o+x]<T){if(k++%st===0){xs.push(x);ys.push(y)}}}
+  const cy=h/2,score=a=>{const b=new Float64Array(w+64);for(let i=0;i<xs.length;i++){const x=Math.round(xs[i]-a*(ys[i]-cy))+32;if(x>=0&&x<b.length)b[x]++}let s=0;for(let i=0;i<b.length;i++)s+=b[i]*b[i];return s};
+  let best=0,bs=score(0);for(let a=-0.015;a<=0.01501;a+=0.001){const v=score(a);if(v>bs*1.0001){bs=v;best=a}}
+  for(let a=best-0.001;a<=best+0.00101;a+=0.0002){const v=score(a);if(v>bs*1.0001){bs=v;best=a}}
+  return best;
+}
+function shearGray(g,w,h,a){const o=new Uint8Array(w*h).fill(255),cy=h/2;
+  for(let y=0;y<h;y++){const dx=a*(y-cy),r=y*w;for(let x=0;x<w;x++){const sx=x+dx;if(sx<0||sx>=w-1)continue;const x0=sx|0,f=sx-x0;o[r+x]=g[r+x0]*(1-f)+g[r+x0+1]*f}}
+  return o}
+function deskewGray(g,w,h){const a=estSkew(g,w,h);if(Math.abs(a)>=0.08)g=rotateGray(g,w,h,a);const sh=estShear(g,w,h);if(Math.abs(sh)>=0.0008)g=shearGray(g,w,h,sh);return {g,angle:Math.abs(a)>=0.08?a:0,shear:Math.abs(sh)>=0.0008?sh:0}}
+function omrPage(g,w,h,gm,gc){
+  const ink=inkMap(g,w,h),mk=markMap(gm||g,w,h),cm=gc?chromaMap(gc,gm):null,ts=findTables(ink,w,h),rows=[];let rate=false,demo=null,demoVl=null;
   for(const t of ts){
     if(t.vl.length>=6){
       rate=true;const bx=t.vl.slice(-6);
@@ -596,7 +612,7 @@ function omrPage(g,w,h,gm){
     }else if(t.hl.length>=7){demo=t.hl;demoVl=t.vl}
   }
   if(rate)return {kind:'rate',rows,ink,mk};
-  if(demo)return {kind:'table',hl:demo,vl:demoVl,ink,mk};
+  if(demo)return {kind:'table',hl:demo,vl:demoVl,ink,mk,cm};
   return {kind:'none',ink,mk};
 }
 function decideRow(c,area){
@@ -622,13 +638,19 @@ function tplPairs(ink,w,H,qi,xa,sc){
   const okc=P.every(p=>colCov(ink,w,Math.round(p.xl)-2,Math.round(p.xl)+3,Math.round(p.y0)+2,Math.round(p.y1)-2)>=0.5||colCov(ink,w,Math.round(p.xr)-2,Math.round(p.xr)+3,Math.round(p.y0)+2,Math.round(p.y1)-2)>=0.5);
   return okc?P:null;
 }
-function pickMark(mk,w,pairs,vals){
-  const sc=pairs.map(b=>{const ht=b.y1-b.y0,x0=b.xl+4,x1=b.xr-3,y0=b.y0-0.35*ht,y1=b.y1-3;return {n:markIn(mk,w,x0,x1,y0,y1),ar:Math.max(1,(x1-x0)*(y1-y0))}});
-  const ar=sc.reduce((a,b)=>a+b.ar,0)/sc.length,o=sc.map((v,i)=>[v.n,i]).sort((a,b)=>b[0]-a[0]),base=o.length>2?o[2][0]:0,b=o[0][0]-base,s=o[1][0]-base,lo=Math.max(6,ar*0.02);
-  if(b<lo)return {v:null,conf:'none'};
-  return {v:vals[o[0][1]],conf:s>=Math.max(lo,0.45*b)?'multi':(b<Math.max(14,ar*0.05)?'weak':'ok')};
+function pickScore(mk,w,pairs,wide){return pairs.map(b=>{const ht=b.y1-b.y0,d=b.xr-b.xl;const x0=wide?b.xl-0.35*d:b.xl+4,x1=wide?b.xr+0.6*d:b.xr-3,y0=b.y0-(wide?0.8:0.35)*ht,y1=wide?b.y1+0.6*ht:b.y1-3;return {n:markIn(mk,w,x0,x1,y0,y1),ar:Math.max(1,(x1-x0)*(y1-y0))}})}
+function pickDecide(sc,chroma){
+  const ar=sc.reduce((a,b)=>a+b.ar,0)/sc.length,o=sc.map((v,i)=>[v.n,i]).sort((a,b)=>b[0]-a[0]),base=o.length>2?o[2][0]:0,b=o[0][0]-base,s=o[1][0]-base,lo=chroma?15:Math.max(6,ar*0.02),hi=chroma?35:Math.max(14,ar*0.05);
+  if(b<lo)return {i:-1,conf:'none'};
+  return {i:o[0][1],conf:s>=Math.max(lo,0.45*b)?'multi':(b<hi?'weak':'ok')};
 }
-function matchDemo(ink,w,hl,vl,mk){mk=mk||ink;
+function pickMark(mk,w,pairs,vals,cm){
+  let d=pickDecide(pickScore(mk,w,pairs,false),false);
+  if(cm){const cs=pickScore(cm,w,pairs,true);if(Math.max(...cs.map(c=>c.n))>=12){const e=pickDecide(cs,true),R={ok:3,weak:2,multi:1,none:0};
+    if(d.i<0||(e.i===d.i&&R[e.conf]>R[d.conf]))d=e;else if(e.i>=0&&e.i!==d.i){if(R[e.conf]>R[d.conf])d=e;else if(R[e.conf]===R[d.conf])d={i:e.i,conf:'multi'}}}}
+  return d.i<0?{v:null,conf:'none'}:{v:vals[d.i],conf:d.conf};
+}
+function matchDemo(ink,w,hl,vl,mk,cm){mk=mk||ink;
   const none=DEMO_VALS.map(()=>({v:null,conf:'none'})),H=hl.slice(-8);if(H.length<8)return none;
   let stems=DEMO_VALS.map((_,q)=>bracketStems(ink,w,Math.round(H[1+q]),Math.round(H[2+q])));
   const hh={};stems.flat().forEach(s=>hh[s.h]=(hh[s.h]||0)+1);let m=0,mc=0;Object.entries(hh).forEach(([k,c])=>{if(c>mc){mc=c;m=+k}});
@@ -643,8 +665,8 @@ function matchDemo(ink,w,hl,vl,mk){mk=mk||ink;
     if(pairs.length<vals.length){const orph=[];stems[qi].forEach(s=>{if(Math.abs(s.h-best.h)<=4&&!pairs.some(p=>Math.abs(p.xl-s.c)<=5||Math.abs(p.xr-s.c)<=5)&&!stems[qi].some(t=>t!==s&&Math.abs(t.c-s.c-best.d)<=3&&Math.abs(t.y0-s.y0)<=5))orph.push({xl:s.c,xr:s.c+best.d,y0:s.y0,y1:s.y1,orphan:1})});
       if(pairs.length+orph.length===vals.length)pairs=pairs.concat(orph)}
     pairs.sort((a,b)=>(Math.abs(a.y0-b.y0)>10?a.y0-b.y0:a.xl-b.xl));
-    if(pairs.length===vals.length)return pickMark(mk,w,pairs,vals);
-    if(vl&&vl.length>=2){const xa=vl[0],sc=vl[vl.length-1]-xa;if(sc>700&&sc<950){const P=tplPairs(ink,w,H,qi,xa,sc);if(P)return pickMark(mk,w,P,vals)}}
+    if(pairs.length===vals.length)return pickMark(mk,w,pairs,vals,cm);
+    if(vl&&vl.length>=2){const xa=vl[0],sc=vl[vl.length-1]-xa;if(sc>700&&sc<950){const P=tplPairs(ink,w,H,qi,xa,sc);if(P)return pickMark(mk,w,P,vals,cm)}}
     return {v:null,conf:'none'};
   });
 }
@@ -825,7 +847,7 @@ async function fileToPages(f){
   finally{URL.revokeObjectURL(url)}
 }
 /* ภาพสีเข้มสุดต่อพิกเซล (min R,G,B) ทำให้หมึกน้ำเงิน/แดง/ดินสอเด่นขึ้นสำหรับตรวจรอยขีด */
-function canvasMinGray(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=Math.min(d[i],d[i+1],d[i+2]);return g}
+function canvasMinChroma(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,n=c.width*c.height,gm=new Uint8Array(n),gc=new Uint8Array(n);for(let i=0,j=0;j<n;i+=4,j++){const r=d[i],g=d[i+1],b=d[i+2],mn=Math.min(r,g,b);gm[j]=mn;gc[j]=Math.max(r,g,b)-mn}return {gm,gc}}
 function canvasGray(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;return g}
 const sleep0=ms=>new Promise(r=>setTimeout(r,ms));
 async function runScan(){
@@ -836,8 +858,8 @@ async function runScan(){
     let pages;try{pages=await fileToPages(f)}catch(e){SCAN.tiles.push({st:'err',t:'เปิดไฟล์ไม่ได้',n:f.name});continue}
     for(let pi=0;pi<pages.length;pi++){
       const pg=pages[pi];SCAN.prog={fi,fn:SCAN.files.length,name:f.name,pi:pi+1,pn:pages.length};renderScanUI();await sleep0(30);
-      const w=pg.c.width,h=pg.c.height,dg=deskewGray(canvasGray(pg.c),w,h),gm0=canvasMinGray(pg.c),gm=dg.angle?rotateGray(gm0,w,h,dg.angle):gm0,r=omrPage(dg.g,w,h,gm);
-      if(r.kind==='table'){const p=newP();p.pages.push(pg.name);const m=matchDemo(r.ink,w,r.hl,r.vl,r.mk);m.forEach((x,i)=>{p.demo[DEMO[i].k]=x.v;p.dconf[DEMO[i].k]=x.conf});SCAN.tiles.push({st:'ok',t:'ตอนที่ 1',n:pg.name})}
+      const w=pg.c.width,h=pg.c.height,dg=deskewGray(canvasGray(pg.c),w,h),mc=canvasMinChroma(pg.c),fix=a=>{if(dg.angle)a=rotateGray(a,w,h,dg.angle);if(dg.shear)a=shearGray(a,w,h,dg.shear);return a},r=omrPage(dg.g,w,h,fix(mc.gm),fix(mc.gc));
+      if(r.kind==='table'){const p=newP();p.pages.push(pg.name);const m=matchDemo(r.ink,w,r.hl,r.vl,r.mk,r.cm);m.forEach((x,i)=>{p.demo[DEMO[i].k]=x.v;p.dconf[DEMO[i].k]=x.conf});SCAN.tiles.push({st:'ok',t:'ตอนที่ 1',n:pg.name})}
       else if(r.kind==='rate'){let n=0;for(const row of r.rows){const d=decideRow(row.c,row.area);if(d.hdr)continue;if(!cur||cur.ans.length>=50)newP();cur.ans.push(d);n++;if(!cur.pages.includes(pg.name))cur.pages.push(pg.name)}SCAN.tiles.push({st:'ok',t:n+' ข้อ',n:pg.name})}
       else SCAN.tiles.push({st:'skip',t:'ข้าม',n:pg.name+' (ไม่พบตาราง)'});
       pg.c.width=pg.c.height=0;
