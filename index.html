@@ -267,6 +267,12 @@ body{background-color:#d8d1c2;background-image:radial-gradient(1200px 700px at 5
   #app .opt span{padding-left:40px}
 }
 @media (prefers-reduced-motion:reduce){.flipwrap{display:none}}
+/* ---------- ปุ่มลอยบอกให้เลื่อนลงไปหาปุ่มเริ่ม (หายเมื่อเห็นปุ่มจริง) ---------- */
+.scrollhint{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:8px;border:0;font:inherit;font-weight:700;font-size:1rem;color:#fff;background:#1f3a6e;padding:10px 18px 10px 20px;border-radius:999px;box-shadow:0 8px 22px -6px rgba(15,29,61,.6);cursor:pointer;white-space:nowrap;transition:opacity .3s,transform .3s}
+.scrollhint svg{width:20px;height:20px;animation:nudge 1.4s ease-in-out infinite}
+.scrollhint.off{opacity:0;transform:translate(-50%,16px);pointer-events:none}
+@keyframes nudge{0%,100%{transform:translateY(-2px)}50%{transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){.scrollhint svg{animation:none}}
 /* ---------- ติดตามรายโรงเรียน (admin) ---------- */
 .sc-school select{width:100%;max-width:520px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;display:block}
 .trk td.c,.trk th.c{text-align:center}.trk .ok{color:#166534;font-weight:700}.trk .pb{display:inline-block;width:70px;height:8px;background:#e2e8f0;border-radius:9px;vertical-align:middle;overflow:hidden;margin-right:6px}.trk .pb i{display:block;height:100%;background:#16a34a}
@@ -306,6 +312,8 @@ body{background-color:#d8d1c2;background-image:radial-gradient(1200px 700px at 5
       <div class="pgno">หน้า 1</div>
     </div>
   </section>
+
+  <button type="button" class="scrollhint off" id="scrollHint" aria-label="เลื่อนลงไปที่ปุ่มเริ่มทำแบบสอบถาม"><span id="scrollHintTxt">เริ่มทำแบบสอบถาม</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M5 12l7 7 7-7"/></svg></button>
 
   <!-- ===== ฟอร์ม ===== -->
   <section id="vForm" class="hidden">
@@ -381,7 +389,7 @@ body{background-color:#d8d1c2;background-image:radial-gradient(1200px 700px at 5
 <!-- Admin -->
 <div class="admin hidden" id="admin">
   <div class="head"><h2>🔧 ผู้ดูแลระบบ · ผลแบบสอบถาม</h2><button class="btn sm" id="btnExport">⬇ ส่งออก .xlsx</button><button class="btn sm sec" id="btnLogout">ออก</button></div>
-  <div class="tabs" id="tabs"><button data-t="sum" class="on">สรุป</button><button data-t="dash">แดชบอร์ดความเชื่อมั่น</button><button data-t="ans">คำตอบ</button><button data-t="trk">ติดตามรายโรงเรียน</button><button data-t="who">รายชื่อผู้ตอบ</button><button data-t="set">ตั้งค่า</button></div>
+  <div class="tabs" id="tabs"><button data-t="sum" class="on">สรุป</button><button data-t="dash">แดชบอร์ดความเชื่อมั่น</button><button data-t="corr">แดชบอร์ดสหสัมพันธ์</button><button data-t="ans">คำตอบ</button><button data-t="trk">ติดตามรายโรงเรียน</button><button data-t="who">รายชื่อผู้ตอบ</button><button data-t="set">ตั้งค่า</button></div>
   <div class="pane" id="pane"></div>
 </div>
 
@@ -487,7 +495,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(m,ms=2600){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
 let stage='intro';
-function show(id){stage={vIntro:'intro',vForm:'form',vThanks:'thanks'}[id];['vIntro','vForm','vThanks'].forEach(x=>{const e=$('#'+x);e.classList.toggle('hidden',x!==id);if(x===id){e.classList.remove('fadein');void e.offsetWidth;e.classList.add('fadein')}});$('#submitbar').classList.toggle('hidden',id!=='vForm');window.scrollTo({top:0,behavior:'instant'})}
+function show(id){stage={vIntro:'intro',vForm:'form',vThanks:'thanks'}[id];['vIntro','vForm','vThanks'].forEach(x=>{const e=$('#'+x);e.classList.toggle('hidden',x!==id);if(x===id){e.classList.remove('fadein');void e.offsetWidth;e.classList.add('fadein')}});$('#submitbar').classList.toggle('hidden',id!=='vForm');window.scrollTo({top:0,behavior:'instant'});if(typeof syncScrollHint==='function')syncScrollHint()}
 /* ====== แอนิเมชันพลิกกระดาษ: โคลนแผ่นที่เห็นอยู่ แล้วพลิกออกไปทางซ้าย เผยหน้าถัดไป ====== */
 const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function flipTo(id,after){
@@ -586,6 +594,7 @@ function init(){
   $('#btnExport').onclick=exportXlsx;
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('#tabs').children].forEach(x=>x.classList.toggle('on',x===b));adminTab=b.dataset.t;renderPane()};
   applyNote();restoreDraft();updateStart();
+  initScrollHint();
   loadSettings().then(refreshThanks);
 }
 
@@ -631,6 +640,19 @@ function updateStart(){
     }else $('#resumeTxt').textContent='ส่งแบบสอบถามแล้ว เหลือขั้นตอนสุดท้าย';
     info.classList.remove('hidden');
   }else{b.textContent='เริ่มตอบแบบสอบถาม';info.classList.add('hidden')}
+  if(typeof syncScrollHint==='function')syncScrollHint();
+}
+/* ปุ่มลอย "เริ่มทำแบบสอบถาม ↓": แสดงเมื่ออยู่หน้าปกและปุ่มเริ่มยังไม่อยู่ในจอ กดแล้วเลื่อนลงไปที่ปุ่ม */
+let startVisible=false;
+function syncScrollHint(){const h=$('#scrollHint');if(!h)return;const b=$('#btnStart');
+  const show=stage==='intro'&&!startVisible&&!b.classList.contains('hidden');
+  $('#scrollHintTxt').textContent=b.textContent.trim()==='ทำต่อ'?'ทำแบบสอบถามต่อ':'เริ่มทำแบบสอบถาม';h.classList.toggle('off',!show)}
+function initScrollHint(){
+  const b=$('#btnStart');
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>{startVisible=es[0].isIntersecting;syncScrollHint()},{threshold:.6}).observe(b);
+  else startVisible=true;
+  $('#scrollHint').onclick=()=>b.scrollIntoView({behavior:REDUCED?'auto':'smooth',block:'center'});
+  syncScrollHint();
 }
 function startOrResume(){
   const d=RESUME;
@@ -639,11 +661,13 @@ function startOrResume(){
 }
 function showThanksCards(role){
   $('#okStamp').classList.remove('slam');void $('#okStamp').offsetWidth;$('#okStamp').classList.add('slam');
-  const askId=settings.askIdentity!==false;
+  const askId=askName();
   $('#idCard').classList.toggle('hidden',!askId);
   $('#schCard').classList.toggle('hidden',askId||!!SCHOOL||settings.askSchool===false);
   $('#schCard').dataset.role=role||'';
 }
+/* ถามชื่อ–สกุลเฉพาะช่วง Try out: เมื่อจัดเก็บข้อมูล Try out แล้ว ปิดการถามชื่ออัตโนมัติ เหลือถามเฉพาะโรงเรียน */
+function askName(){return settings.askIdentity!==false&&settings.tryoutArchived!==true}
 function refreshThanks(){if(stage==='thanks')showThanksCards((RESUME&&RESUME.role)||'')}
 
 /* ====== ส่งคำตอบ ====== */
@@ -672,7 +696,7 @@ async function submit(){
     box.innerHTML='<svg class="okc" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="rg" cx="32" cy="32" r="28" transform="rotate(-90 32 32)"/><path d="M20 33 L29 42 L45 24"/></svg><b>ส่งเรียบร้อยแล้ว</b>';
     await sleep(1150);
     fx.classList.remove('on');
-    const pending=settings.askIdentity!==false||(!SCHOOL&&settings.askSchool!==false);
+    const pending=askName()||(!SCHOOL&&settings.askSchool!==false);
     if(pending)writeDraft({v:1,stage:'thanks',role,t:Date.now()});
     RESUME=pending?readDraft():null;
     $('#btnSubmit').disabled=false;$('#btnSubmit').textContent='ส่งแบบสอบถาม';
@@ -697,6 +721,7 @@ function notifyResponse(responseId,data){
     submittedAt:new Date().toISOString(),
     position:data.position,gender:data.gender,age:data.age,education:data.education,experience:data.experience,schoolSize:data.schoolSize,
     eiAvg:+eiAvg.toFixed(2),twAvg:+twAvg.toFixed(2),allAvg:+allAvg.toFixed(2),
+    phase:settings.tryoutArchived===true?'real':'tryout',
     quotaReserve:Math.max(2,Math.min(90,Math.round(Number(settings.notifyQuotaReserve)||15)))
   }).catch(e=>console.warn('notify',e));
 }
@@ -906,6 +931,7 @@ function dimStats(groups,key){let o=0;return groups.map(([g,it])=>{const idx=it.
 function renderPane(){
   const P=$('#pane');
   if(adminTab==='dash'){renderDash(P);return}
+  if(adminTab==='corr'){renderCorr(P);return}
   if(adminTab==='sum'){
     const pos=count('position'),sz=count('schoolSize');
     const rows=(arr)=>arr.map(([g,m,l])=>`<tr><td>${g}</td><td>${m.toFixed(2)}</td><td>${l}</td></tr>`).join('');
@@ -947,9 +973,9 @@ function renderPane(){
     $('#btnNoteDef').onclick=()=>{$('#stNote').value=DEFAULT_NOTE};
     $('#stTry').onchange=async e=>{
       const on=e.target.checked;
-      const msg=on?`ซ่อนข้อมูล Try out ทั้งหมดที่บันทึกจนถึงตอนนี้ (คำตอบ ${RES_ALL.length} ชุด, รายชื่อ ${WHO_ALL.length} รายการ) ออกจากข้อมูลฉบับจริง?\nข้อมูลไม่ถูกลบ ยกเลิกติ๊กภายหลังเพื่อแสดงกลับได้`:'แสดงข้อมูล Try out กลับมารวมกับข้อมูลฉบับจริง?';
+      const msg=on?`ซ่อนข้อมูล Try out ทั้งหมดที่บันทึกจนถึงตอนนี้ (คำตอบ ${RES_ALL.length} ชุด, รายชื่อ ${WHO_ALL.length} รายการ) ออกจากข้อมูลฉบับจริง?\nระบบจะปิดการถามชื่อ–สกุลอัตโนมัติ เหลือถามเฉพาะโรงเรียนหลังส่ง\nข้อมูลไม่ถูกลบ ยกเลิกติ๊กภายหลังเพื่อแสดงกลับได้`:'แสดงข้อมูล Try out กลับมารวมกับข้อมูลฉบับจริง?';
       if(!confirm(msg)){e.target.checked=!on;return}
-      const v=on?{tryoutArchived:true,tryoutCutoff:Math.max(Date.now(),...RES_ALL.concat(WHO_ALL).map(x=>tsMs(x.createdAt)))}:{tryoutArchived:false};
+      const v=on?{tryoutArchived:true,askIdentity:false,tryoutCutoff:Math.max(Date.now(),...RES_ALL.concat(WHO_ALL).map(x=>tsMs(x.createdAt)))}:{tryoutArchived:false};
       try{await db.collection('settings').doc('app').set(v,{merge:true});settings={...settings,...v};applyTryout();renderPane();toast(on?'จัดเก็บข้อมูล Try out แล้ว':'แสดงข้อมูล Try out กลับแล้ว')}
       catch(err){e.target.checked=!on;toast('บันทึกไม่สำเร็จ: '+err.message)}
     };
@@ -1033,6 +1059,66 @@ function barsSvg(rows,o={}){
     else s+=`<rect x="${L}" y="${y+3}" width="${Math.max(2,x(r.v)-L)}" height="20" rx="6" fill="${r.color}"><title>${esc(r.label)} = ${r.txt}</title></rect><text x="${x(r.v)+8}" y="${y+18}" fill="#1e293b" font-weight="700">${r.txt}</text>`});
   if(o.ref!=null)s+=`<line x1="${x(o.ref)}" x2="${x(o.ref)}" y1="2" y2="${H-30}" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4"/><text x="${x(o.ref)}" y="${H-1}" text-anchor="middle" fill="#dc2626" font-size="12">${o.refLabel||''}</text>`;
   return s+'</svg>';
+}
+/* ====== แท็บสหสัมพันธ์ (Pearson r) ตามบทที่ 3: ระดับนัยสำคัญ .05 แปลผลตามเกณฑ์ Hinkle, Wiersma & Jurs (1998: 118) ====== */
+function betacf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;
+  for(let m=1;m<=200;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break}return h}
+function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.1208650973866179e-2,-.5395239384953e-5];let y=x,t=x+5.5;t-=(x+.5)*Math.log(t);let s=1.000000000190015;for(const k of c)s+=k/++y;return -t+Math.log(2.5066282746310005*s/x)}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function rP(r,n){if(isNaN(r)||n<3)return NaN;if(Math.abs(r)>=1)return 0;const df=n-2,t=r*Math.sqrt(df/(1-r*r));return ibeta(df/(df+t*t),df/2,.5)}
+const hinkle=r=>{if(isNaN(r))return ['–','#94a3b8'];const a=Math.abs(r);return a>=.9?['สูงมาก','#0f766e']:a>=.7?['สูง','#16a34a']:a>=.5?['ปานกลาง','#65a30d']:a>=.3?['ต่ำ','#d97706']:['ต่ำมาก','#dc2626']};
+const star=p=>isNaN(p)?'':p<.01?'**':p<.05?'*':'';
+const fr=r=>isNaN(r)?'–':(r<0?'-':'')+Math.abs(r).toFixed(3).replace(/^0/,'');
+const fp=p=>isNaN(p)?'–':p<.001?'< .001':p.toFixed(3).replace(/^0/,'');
+let corrPos='all',corrSize='all';
+function corrVars(R){
+  const v=[];
+  [['ei','X',EI,'ความฉลาดทางอารมณ์ของผู้บริหาร'],['tw','Y',TW,'การทำงานเป็นทีมของครู']].forEach(([k,ab,G,full])=>{let o=0;
+    G.forEach(([g,it],i)=>{const a=o;o+=it.length;v.push({k,code:ab+(i+1),name:g.replace(/^ด้าน/,''),sc:R.map(r=>mean(r[k].slice(a,a+it.length)))})});
+    v.push({k,code:ab+'tot',name:full+' (รวม)',sc:R.map(r=>mean(r[k])),tot:true})});
+  return v;
+}
+function renderCorr(P){
+  const R=RES.filter(r=>(corrPos==='all'||r.position===corrPos)&&(corrSize==='all'||r.schoolSize===corrSize)),n=R.length,V=corrVars(R);
+  const X=V.filter(v=>v.k==='ei'),Y=V.filter(v=>v.k==='tw'),xt=X[X.length-1],yt=Y[Y.length-1];
+  const r0=corr(xt.sc,yt.sc),p0=rP(r0,n),[lv,lc]=hinkle(r0),sig=!isNaN(p0)&&p0<.05;
+  const cell=(a,b)=>{const r=corr(a.sc,b.sc),p=rP(r,n);return {r,p}};
+  const lab=v=>v.tot?(v.k==='ei'?'X<sub>tot</sub>':'Y<sub>tot</sub>'):v.code.replace(/(\d)/,'<sub>$1</sub>');
+  const tbl=`<div class="tbl"><table><tr><th>ความฉลาดทางอารมณ์ของผู้บริหาร (X)</th>${Y.map(y=>`<th class="c" title="${esc(y.name)}">${lab(y)}</th>`).join('')}<th>ระดับความสัมพันธ์ (กับ Y<sub>tot</sub>)</th></tr>
+    ${X.map(x=>{const cs=Y.map(y=>cell(x,y)),c=cs[cs.length-1],[l,col]=hinkle(c.r);return `<tr${x.tot?' style="background:#f8fafc;font-weight:700"':''}><td>${lab(x)} ${esc(x.name)}</td>${cs.map(c=>`<td class="c" style="background:${isNaN(c.r)?'#fff':'rgba(15,118,110,'+(Math.abs(c.r)*.55).toFixed(2)+')'}">${fr(c.r)}${star(c.p)}</td>`).join('')}<td><span class="bd" style="background:${col}">${l}</span></td></tr>`}).join('')}</table></div>
+    <p class="mut">${Y.map(y=>`${lab(y)} = ${esc(y.name)}`).join(' · ')}<br>** มีนัยสำคัญทางสถิติที่ระดับ .01 · * มีนัยสำคัญทางสถิติที่ระดับ .05</p>`;
+  const desc=`<div class="tbl"><table><tr><th>ตัวแปร</th><th>x̄</th><th>S.D.</th><th>ระดับ</th></tr>${V.map(v=>{const m=mean(v.sc),s=sdev(v.sc);return `<tr${v.tot?' style="font-weight:700;background:#f8fafc"':''}><td>${lab(v)} ${esc(v.name)}</td><td>${n?f2(m):'–'}</td><td>${f2(s)}</td><td>${n?lvl(m):'–'}</td></tr>`}).join('')}</table></div>`;
+  // scatter
+  const W=520,H=360,pad=44,sx=v=>pad+(W-pad-14)*(v-1)/4,sy=v=>H-pad-(H-pad-14)*(v-1)/4;
+  let sc=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:560px;height:auto;font-family:inherit;font-size:12px">`;
+  [1,2,3,4,5].forEach(t=>{sc+=`<line x1="${sx(t)}" x2="${sx(t)}" y1="14" y2="${H-pad}" stroke="#e2e8f0"/><line x1="${pad}" x2="${W-14}" y1="${sy(t)}" y2="${sy(t)}" stroke="#e2e8f0"/><text x="${sx(t)}" y="${H-pad+16}" text-anchor="middle" fill="#64748b">${t}</text><text x="${pad-8}" y="${sy(t)+4}" text-anchor="end" fill="#64748b">${t}</text>`});
+  sc+=`<text x="${(W+pad)/2}" y="${H-6}" text-anchor="middle" fill="#1e293b">X ความฉลาดทางอารมณ์ของผู้บริหาร (เฉลี่ย)</text><text transform="translate(12 ${(H-pad)/2}) rotate(-90)" text-anchor="middle" fill="#1e293b">Y การทำงานเป็นทีมของครู (เฉลี่ย)</text>`;
+  xt.sc.forEach((x,i)=>{sc+=`<circle cx="${sx(x)}" cy="${sy(yt.sc[i])}" r="4.5" fill="${R[i].position==='ผู้บริหาร'?'#b45309':'#0f766e'}" fill-opacity=".55"/>`});
+  if(n>=3&&!isNaN(r0)){const mx=mean(xt.sc),my=mean(yt.sc),b=r0*sdev(yt.sc)/sdev(xt.sc),a=my-b*mx,cl=v=>Math.max(1,Math.min(5,v));
+    sc+=`<line x1="${sx(1)}" y1="${sy(cl(a+b))}" x2="${sx(5)}" y2="${sy(cl(a+5*b))}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4"/>`}
+  sc+='</svg>';
+  const sent=n<3?'':`ความฉลาดทางอารมณ์ของผู้บริหารมีความสัมพันธ์${r0>=0?'ทางบวก':'ทางลบ'}กับการทำงานเป็นทีมของครูในโรงเรียนสังกัดองค์การบริหารส่วนจังหวัดศรีสะเกษ ในระดับ${lv} (r = ${fr(r0)}) ${sig?`อย่างมีนัยสำคัญทางสถิติที่ระดับ ${p0<.01?'.01':'.05'}`:'อย่างไม่มีนัยสำคัญทางสถิติที่ระดับ .05'}`;
+  const sel=(id,v,opts)=>`<select id="${id}" style="font:inherit;padding:6px 10px;border-radius:10px;border:2px solid var(--line)">${opts.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select>`;
+  P.innerHTML=`<div class="card">
+   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="flex:1;margin:0">🔗 ความสัมพันธ์ระหว่างความฉลาดทางอารมณ์ของผู้บริหาร (X) กับการทำงานเป็นทีมของครู (Y)</h2>
+    <label class="mut">ตำแหน่ง ${sel('corrPos',corrPos,[['all','ทุกคน'],['ผู้บริหาร','ผู้บริหาร'],['ครู','ครู']])}</label>
+    <label class="mut">ขนาดโรงเรียน ${sel('corrSize',corrSize,[['all','ทุกขนาด'],['เล็ก','เล็ก'],['กลาง','กลาง'],['ใหญ่','ใหญ่'],['ใหญ่พิเศษ','ใหญ่พิเศษ']])}</label></div>
+   ${n<3?`<div class="note" style="background:#fef2f2;border-color:#dc2626">ข้อมูลยังน้อยเกินไป (${n} ชุด) ต้องมีอย่างน้อย 3 ชุดจึงคำนวณได้</div>`:''}
+   <div class="stats" style="margin-top:12px">
+    <div class="stat"><b>${n}</b>จำนวนชุดที่นำมาคำนวณ (n)</div>
+    <div class="stat" style="border-top:4px solid ${lc}"><b>${fr(r0)}${star(p0)}</b>r<sub>XY</sub> (Pearson)<div style="margin-top:4px"><span class="bd" style="background:${lc}">ความสัมพันธ์${lv}</span></div></div>
+    <div class="stat"><b>${fp(p0)}</b>Sig. (2-tailed)<div class="mut" style="font-size:.8rem">${isNaN(p0)?'':sig?'มีนัยสำคัญที่ .05':'ไม่มีนัยสำคัญที่ .05'}</div></div>
+    <div class="stat"><b>${isNaN(r0)?'–':(r0*r0*100).toFixed(1)+'%'}</b>r² (สัดส่วนความแปรปรวนร่วม)</div></div>
+   ${sent?`<div class="note" style="margin-top:12px"><b>สรุปผล:</b> <span id="corrSent">${sent}</span> <button class="btn sm sec" id="btnCopySent" style="margin-left:6px">คัดลอก</button></div>`:''}
+   <h3>ตารางค่าสัมประสิทธิ์สหสัมพันธ์รายด้าน <button class="btn sm sec" id="btnCopyCorr" style="margin-left:8px">📋 คัดลอกตารางไปวางใน Word/Excel</button></h3>${tbl}
+   <h3>แผนภาพการกระจาย (Scatter plot) <span class="mut" style="font-weight:400">● ครู · <span style="color:#b45309">●</span> ผู้บริหาร · เส้นประแดง = เส้นถดถอย</span></h3>${sc}
+   <h3>ค่าเฉลี่ยและส่วนเบี่ยงเบนมาตรฐานของตัวแปร</h3>${desc}
+   <p class="mut" style="margin-top:12px">ใช้สัมประสิทธิ์สหสัมพันธ์แบบเพียร์สัน (Pearson's Product Moment Correlation Coefficient) จากข้อมูลระดับบุคคล ทดสอบนัยสำคัญด้วย t (df = n − 2) แบบสองทาง · แปลผลตามเกณฑ์ของฮินเคิล (Hinkle, Wiersma and Jurs, 1998: 118): .90–1.00 สูงมาก · .70–.89 สูง · .50–.69 ปานกลาง · .30–.49 ต่ำ · .00–.29 ต่ำมาก${settings.tryoutArchived?' · ไม่รวมข้อมูล Try out ที่จัดเก็บแล้ว':''}</p></div>`;
+  $('#corrPos').onchange=e=>{corrPos=e.target.value;renderPane()};$('#corrSize').onchange=e=>{corrSize=e.target.value;renderPane()};
+  const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('คัดลอกแล้ว'),()=>prompt('คัดลอกข้อความนี้',t));
+  if($('#btnCopySent'))$('#btnCopySent').onclick=()=>copy($('#corrSent').textContent);
+  $('#btnCopyCorr').onclick=()=>{const head=['ตัวแปร',...Y.map(y=>y.tot?'Ytot':y.code),'ระดับความสัมพันธ์'];const rows=X.map(x=>{const cs=Y.map(y=>cell(x,y));return [(x.tot?'Xtot':x.code)+' '+x.name,...cs.map(c=>fr(c.r)+star(c.p)),hinkle(cs[cs.length-1].r)[0]]});copy([head,...rows].map(r=>r.join('\t')).join('\n')+'\n** p < .01, * p < .05 (n = '+n+')')};
 }
 let dashPos='all';
 function renderDash(P){

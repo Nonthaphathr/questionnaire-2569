@@ -13,8 +13,13 @@ const CONFIG = {
   DEFAULT_QUOTA_RESERVE: 15, // สลับเป็นสรุปรายวันเมื่อโควต้าคงเหลือ <= ค่านี้ (Gmail ฟรีมี 100 ฉบับ/วัน)
   TIMEZONE: 'Asia/Bangkok',
   FORM_TITLE: 'แบบสอบถามความฉลาดทางอารมณ์ของผู้บริหารกับการทำงานเป็นทีมของครู',
-  SITE_URL: 'https://nonthaphathr.github.io/questionnaire-2569/'
+  SITE_URL: 'https://nonthaphathr.github.io/questionnaire-2569/',
+  // เป้าหมายกลุ่มตัวอย่างฉบับจริง (บทที่ 3 ตาราง 3.1)
+  TARGET_TOTAL: 274,
+  TARGET_EXEC: 39,
+  TARGET_TEACHER: 235
 };
+const PROP_TALLY = 'Q2569_TALLY_V1'; // ตัวนับสะสมแยกช่วง try out / เก็บข้อมูลจริง (นับเฉพาะชุดตอบออนไลน์)
 
 const VALID_POSITIONS = ['ผู้บริหาร', 'ครู'];
 const VALID_GENDERS = ['ชาย', 'หญิง'];
@@ -125,6 +130,7 @@ function handleResponse_(payload) {
       if (state.recentIds.length > 100) state.recentIds = state.recentIds.slice(-100);
     }
 
+    entry.tally = bumpTally_(props, entry);
     const quotaLeft = MailApp.getRemainingDailyQuota();
     const nearQuota = quotaLeft <= reserve;
 
@@ -201,7 +207,10 @@ function sendDailySummary() {
     }
 
     const totalQueued = Math.max(items.length, state.queuedCount);
-    const subject = '[สรุปรายวัน] แบบสอบถาม 2569 มีคำตอบรอสรุป ' + totalQueued + ' ชุด (' + today + ')';
+    let tally = null;
+    try { tally = JSON.parse(props.getProperty(PROP_TALLY) || 'null'); } catch (e) { tally = null; }
+    const realT = tally && tally.real;
+    const subject = '[สรุปรายวัน' + (realT ? ' · เก็บข้อมูลจริง ' + realT.n + '/' + CONFIG.TARGET_TOTAL : '') + '] แบบสอบถาม 2569 มีคำตอบรอสรุป ' + totalQueued + ' ชุด (' + today + ')';
     const htmlBody = buildSummaryHtml_(state, items, quotaLeft);
     const textBody = buildSummaryText_(state, items, quotaLeft);
 
@@ -239,7 +248,8 @@ function validateResponse_(p) {
     schoolSize: p.schoolSize,
     eiAvg: isFinite(eiAvg) ? eiAvg.toFixed(2) : '-',
     twAvg: isFinite(twAvg) ? twAvg.toFixed(2) : '-',
-    allAvg: isFinite(allAvg) ? allAvg.toFixed(2) : '-'
+    allAvg: isFinite(allAvg) ? allAvg.toFixed(2) : '-',
+    phase: p.phase === 'real' ? 'real' : 'tryout'
   };
 }
 
@@ -381,41 +391,98 @@ function clearQueue_(props, state) {
   state.stats = emptyStats_();
 }
 
+function bumpTally_(props, entry) {
+  let t = null;
+  try { t = JSON.parse(props.getProperty(PROP_TALLY) || 'null'); } catch (e) { t = null; }
+  if (!t || typeof t !== 'object') t = {};
+  const k = entry.phase;
+  if (!t[k]) t[k] = { n: 0, exec: 0, teacher: 0 };
+  t[k].n += 1;
+  if (entry.position === 'ผู้บริหาร') t[k].exec += 1; else t[k].teacher += 1;
+  props.setProperty(PROP_TALLY, JSON.stringify(t));
+  return t[k];
+}
+
+function levelTh_(v) {
+  const m = parseFloat(v);
+  if (!isFinite(m)) return '-';
+  return m >= 4.5 ? 'มากที่สุด' : m >= 3.5 ? 'มาก' : m >= 2.5 ? 'ปานกลาง' : m >= 1.5 ? 'น้อย' : 'น้อยที่สุด';
+}
+
+function pct_(a, b) {
+  return b ? Math.min(100, Math.round(100 * a / b)) : 0;
+}
+
 function buildInstantSubject_(entry) {
-  return '[แบบสอบถาม 2569] มีผู้ตอบใหม่: ' + entry.position + ' · ร.ร.ขนาด' + entry.schoolSize;
+  const t = entry.tally || { n: 0 };
+  if (entry.phase === 'real') {
+    return '[เก็บข้อมูลจริง] ได้รับแบบสอบถามชุดที่ ' + t.n + '/' + CONFIG.TARGET_TOTAL + ' · ' + entry.position + ' · ร.ร.ขนาด' + entry.schoolSize;
+  }
+  return '[Try out] มีผู้ตอบแบบสอบถามใหม่ (ชุดที่ ' + t.n + ') · ' + entry.position + ' · ร.ร.ขนาด' + entry.schoolSize;
 }
 
 function buildInstantText_(entry, quotaLeft, reserve) {
   const timeStr = formatThaiDateTime_(new Date(entry.at));
-  return [
-    'มีผู้ตอบแบบสอบถามใหม่',
-    'เวลา: ' + timeStr,
+  const t = entry.tally || { n: 0, exec: 0, teacher: 0 };
+  const real = entry.phase === 'real';
+  const lines = [
+    real ? 'ได้รับแบบสอบถามฉบับจริงชุดใหม่ (ตอบออนไลน์)' : 'มีผู้ตอบแบบสอบถามใหม่ (ช่วง Try out)',
+    ''
+  ];
+  if (real) {
+    lines.push(
+      'ความคืบหน้าการเก็บข้อมูล: ' + t.n + ' / ' + CONFIG.TARGET_TOTAL + ' ชุด (' + pct_(t.n, CONFIG.TARGET_TOTAL) + '%)',
+      '  - ผู้บริหาร ' + t.exec + ' / ' + CONFIG.TARGET_EXEC + ' คน',
+      '  - ครู ' + t.teacher + ' / ' + CONFIG.TARGET_TEACHER + ' คน',
+      ''
+    );
+  }
+  lines.push(
+    'ข้อมูลผู้ตอบชุดนี้',
+    'เวลาที่ส่ง: ' + timeStr,
     'ตำแหน่ง: ' + entry.position,
     'เพศ: ' + entry.gender + ' | อายุ: ' + entry.age,
-    'การศึกษา: ' + entry.education + ' | ประสบการณ์: ' + entry.experience,
-    'ขนาดสถานศึกษา: ' + entry.schoolSize,
-    'คะแนนเฉลี่ย EI: ' + entry.eiAvg + ' | TW: ' + entry.twAvg + ' | รวม: ' + entry.allAvg,
+    'ระดับการศึกษา: ' + entry.education + ' | ประสบการณ์: ' + entry.experience,
+    'ขนาดสถานศึกษา: ขนาด' + entry.schoolSize,
+    'ค่าเฉลี่ยความฉลาดทางอารมณ์ของผู้บริหาร (EI): ' + entry.eiAvg + ' (' + levelTh_(entry.eiAvg) + ')',
+    'ค่าเฉลี่ยการทำงานเป็นทีมของครู (TW): ' + entry.twAvg + ' (' + levelTh_(entry.twAvg) + ')',
     '',
-    'โควต้าส่งเมลคงเหลือวันนี้: ' + quotaLeft + ' ฉบับ (จะสลับเป็นสรุปรายวันเมื่อ <= ' + reserve + ')',
-    'ดูผลในระบบผู้ดูแล: ' + CONFIG.SITE_URL
-  ].join('\n');
+    real ? 'หมายเหตุ: ตัวนับนี้นับเฉพาะชุดที่ตอบออนไลน์ ชุดกระดาษที่สแกนนำเข้าและรายโรงเรียนดูได้ที่แท็บ "ติดตามรายโรงเรียน" ในระบบผู้ดูแล' : 'หมายเหตุ: เป็นข้อมูลช่วง Try out เมื่อเริ่มเก็บข้อมูลจริงให้ติ๊ก "จัดเก็บข้อมูล Try out" ในหน้าตั้งค่า',
+    'เปิดระบบผู้ดูแล: ' + CONFIG.SITE_URL,
+    'โควต้าส่งเมลคงเหลือวันนี้: ' + quotaLeft + ' ฉบับ (สลับเป็นสรุปรายวันเมื่อเหลือ <= ' + reserve + ')'
+  );
+  return lines.join('\n');
+}
+
+function progressHtml_(label, a, b, color) {
+  const p = pct_(a, b);
+  return '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>' + escHtml_(label) + '</span><b>' + a + ' / ' + b + ' (' + p + '%)</b></div>' +
+    '<div style="height:10px;background:#e6dfcf;border-radius:3px;overflow:hidden"><div style="height:10px;width:' + p + '%;background:' + color + '"></div></div></div>';
 }
 
 function buildInstantHtml_(entry, quotaLeft, reserve) {
   const timeStr = formatThaiDateTime_(new Date(entry.at));
+  const t = entry.tally || { n: 0, exec: 0, teacher: 0 };
+  const real = entry.phase === 'real';
   return [
-    '<div style="font-family:Sarabun,sans-serif;line-height:1.6;color:#1e293b;max-width:600px">',
-    '<h2 style="color:#0f766e;margin:0 0 10px">มีผู้ตอบแบบสอบถามใหม่</h2>',
+    '<div style="font-family:Sarabun,sans-serif;line-height:1.6;color:#1f2633;max-width:600px;background:#fffdf7;border:1px solid #d9d3c4;padding:20px 22px">',
+    '<div style="font-size:12px;color:#5f6775;letter-spacing:.3px">แบบสอบถามเพื่อการวิจัย · ' + (real ? 'เก็บข้อมูลจริง' : 'ช่วง Try out') + '</div>',
+    '<h2 style="color:#1f3a6e;margin:4px 0 12px;border-bottom:3px double #b9b2a2;padding-bottom:8px">' + (real ? 'ได้รับแบบสอบถามฉบับจริง ชุดที่ ' + t.n : 'มีผู้ตอบแบบสอบถามใหม่ (Try out ชุดที่ ' + t.n + ')') + '</h2>',
+    real ? '<div style="background:#f6f2e8;border-left:4px solid #1f3a6e;padding:10px 14px;margin-bottom:14px"><b>ความคืบหน้าการเก็บข้อมูล</b>' +
+      progressHtml_('รวมทั้งหมด', t.n, CONFIG.TARGET_TOTAL, '#1d4ed8') +
+      progressHtml_('ผู้บริหาร', t.exec, CONFIG.TARGET_EXEC, '#b45309') +
+      progressHtml_('ครู', t.teacher, CONFIG.TARGET_TEACHER, '#0f766e') + '</div>' : '',
     '<table style="border-collapse:collapse;width:100%;font-size:15px">',
     rowHtml_('เวลาที่ส่ง', timeStr),
     rowHtml_('ตำแหน่ง', entry.position),
     rowHtml_('เพศ / อายุ', entry.gender + ' · ' + entry.age),
     rowHtml_('การศึกษา / ประสบการณ์', entry.education + ' · ' + entry.experience),
     rowHtml_('ขนาดสถานศึกษา', 'ขนาด' + entry.schoolSize),
-    rowHtml_('ค่าเฉลี่ยคะแนน', 'EI: <b>' + escHtml_(entry.eiAvg) + '</b> · TW: <b>' + escHtml_(entry.twAvg) + '</b> · รวม: <b>' + escHtml_(entry.allAvg) + '</b>', true),
+    rowHtml_('ความฉลาดทางอารมณ์ของผู้บริหาร (EI)', '<b>' + escHtml_(entry.eiAvg) + '</b> · ระดับ' + escHtml_(levelTh_(entry.eiAvg)), true),
+    rowHtml_('การทำงานเป็นทีมของครู (TW)', '<b>' + escHtml_(entry.twAvg) + '</b> · ระดับ' + escHtml_(levelTh_(entry.twAvg)), true),
     '</table>',
-    '<p style="margin-top:14px"><a href="' + CONFIG.SITE_URL + '" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:8px 16px;border-radius:999px">เปิดดูผลในหน้าเว็บ</a></p>',
-    '<p style="color:#64748b;font-size:12px;margin-top:14px">โควต้าส่งอีเมลคงเหลือวันนี้: ' + quotaLeft + ' ฉบับ (สลับเป็นสรุปรายวันอัตโนมัติเมื่อเหลือ ≤ ' + reserve + ' ฉบับ)</p>',
+    '<p style="margin-top:16px"><a href="' + CONFIG.SITE_URL + '" style="display:inline-block;background:#1f3a6e;color:#fff;text-decoration:none;padding:9px 18px;border-radius:6px">เปิดระบบผู้ดูแล</a></p>',
+    '<p style="color:#5f6775;font-size:12px;margin-top:14px">' + (real ? 'ตัวนับนับเฉพาะชุดที่ตอบออนไลน์ · ชุดกระดาษที่สแกนนำเข้าและความคืบหน้ารายโรงเรียน ดูที่แท็บ "ติดตามรายโรงเรียน"' : 'เมื่อเริ่มเก็บข้อมูลจริง ให้ติ๊ก "จัดเก็บข้อมูล Try out" ในหน้าตั้งค่า อีเมลจะเปลี่ยนเป็นแบบเก็บข้อมูลจริงอัตโนมัติ') + '<br>โควต้าส่งอีเมลคงเหลือวันนี้: ' + quotaLeft + ' ฉบับ (สลับเป็นสรุปรายวันอัตโนมัติเมื่อเหลือ ≤ ' + reserve + ' ฉบับ)</p>',
     '</div>'
   ].join('');
 }
