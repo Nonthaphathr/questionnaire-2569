@@ -865,7 +865,11 @@ function matchDemo(ink,w,hl,vl,mk,cm){mk=mk||ink;
 /*OMR-END*/
 
 /* ====== Admin ====== */
-let adminTab='sum',RES=[],WHO=[],CHK=[];
+let adminTab='sum',RES=[],WHO=[],CHK=[],RES_ALL=[],WHO_ALL=[];
+/* ====== จัดเก็บข้อมูล Try out: ติ๊กแล้วซ่อนข้อมูลที่บันทึกก่อนเวลาตัดยอด (tryoutCutoff) ออกจากข้อมูลฉบับจริงทั้งหมด (สรุป/แดชบอร์ด/คำตอบ/รายชื่อ/ส่งออก) ไม่ลบข้อมูลจริงใน Firestore ====== */
+const tsMs=d=>d&&d.toDate?d.toDate().getTime():Date.now();
+const isTryout=x=>settings.tryoutArchived===true&&Number(settings.tryoutCutoff)>0&&tsMs(x.createdAt)<=Number(settings.tryoutCutoff);
+function applyTryout(){RES=RES_ALL.filter(x=>!isTryout(x));WHO=WHO_ALL.filter(x=>!isTryout(x))}
 async function login(e){
   e.preventDefault();$('#btnLogin').disabled=true;$('#loginErr').classList.add('hidden');
   try{
@@ -880,10 +884,10 @@ async function openAdmin(){
   $('#admin').classList.remove('hidden');$('#pane').innerHTML='<div class="card center">กำลังโหลด…</div>';
   try{
     const [r,w,s,c]=await Promise.all([db.collection('responses').orderBy('createdAt','desc').get(),db.collection('respondents').orderBy('createdAt','desc').get(),db.collection('settings').doc('app').get(),db.collection('checkins').get().catch(e=>{console.warn('checkins',e);return null})]);
-    RES=r.docs.map(d=>({id:d.id,...d.data()}));WHO=w.docs.map(d=>({id:d.id,...d.data()}));
+    RES_ALL=r.docs.map(d=>({id:d.id,...d.data()}));WHO_ALL=w.docs.map(d=>({id:d.id,...d.data()}));
     CHK=c?c.docs.map(d=>({id:d.id,...d.data()})):null;
     if(s.exists) settings={...settings,...s.data()};
-    renderPane();
+    applyTryout();renderPane();
   }catch(e){console.error(e);$('#pane').innerHTML='<div class="card">โหลดข้อมูลไม่สำเร็จ: '+esc(e.message)+'</div>'}
 }
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
@@ -903,7 +907,7 @@ function renderPane(){
       <h3>จำแนกตามขนาดสถานศึกษา</h3><div class="stats">${['เล็ก','กลาง','ใหญ่','ใหญ่พิเศษ'].map(k=>`<div class="stat"><b>${sz[k]||0}</b>ขนาด${k}</div>`).join('')}</div>
       <h3>ความฉลาดทางอารมณ์ของผู้บริหาร (เฉลี่ยรวม ${eiAll.toFixed(2)} · ${RES.length?lvl(eiAll):'-'})</h3><div class="tbl"><table><tr><th>ด้าน</th><th>ค่าเฉลี่ย</th><th>ระดับ</th></tr>${rows(dimStats(EI,'ei'))}</table></div>
       <h3>การทำงานเป็นทีมของครู (เฉลี่ยรวม ${twAll.toFixed(2)} · ${RES.length?lvl(twAll):'-'})</h3><div class="tbl"><table><tr><th>ด้าน</th><th>ค่าเฉลี่ย</th><th>ระดับ</th></tr>${rows(dimStats(TW,'tw'))}</table></div>
-      <p class="mut">หมายเหตุ: ตัวเลขนี้นับรวมทุกคำตอบ รวมถึงข้อมูลทดลอง หากมีคำตอบทดสอบให้ลบออกที่แท็บ "คำตอบ" ก่อนใช้งานจริง</p></div>`;
+      <p class="mut">${settings.tryoutArchived?`ข้อมูลฉบับจริง · ซ่อนข้อมูล Try out แล้ว ${RES_ALL.length-RES.length} ชุด (ตั้งค่าได้ที่แท็บ "ตั้งค่า")`:'หมายเหตุ: ตัวเลขนี้นับรวมทุกคำตอบ รวมถึงข้อมูล Try out · ติ๊ก "จัดเก็บข้อมูล Try out" ที่แท็บ "ตั้งค่า" เพื่อซ่อนออกจากข้อมูลฉบับจริง'}</p></div>`;
   }else if(adminTab==='ans'){
     P.innerHTML=`<div class="card"><p class="mut">ทั้งหมด ${RES.length} รายการ</p><div class="tbl"><table><tr><th>#</th><th>เวลา</th><th>ที่มาข้อมูล</th><th>ตำแหน่ง</th><th>เพศ</th><th>อายุ</th><th>การศึกษา</th><th>ประสบการณ์</th><th>ขนาด ร.ร.</th><th>EI เฉลี่ย</th><th>TW เฉลี่ย</th><th></th></tr>
       ${RES.map((r,i)=>`<tr><td>${RES.length-i}</td><td>${fmt(r.createdAt)}</td><td>${srcBadge(r)}</td><td>${esc(r.position)}</td><td>${esc(r.gender)}</td><td>${esc(r.age)}</td><td>${esc(r.education)}</td><td>${esc(r.experience)}</td><td>${esc(r.schoolSize)}</td><td>${mean(r.ei).toFixed(2)}</td><td>${mean(r.tw).toFixed(2)}</td><td><button class="btn sm danger" data-del="responses:${r.id}">ลบ</button></td></tr>`).join('')}</table></div></div>`;
@@ -918,6 +922,7 @@ function renderPane(){
       <div class="sw" style="display:block"><b>ข้อความอธิบายในหน้ากรอกชื่อ–สกุลและโรงเรียน</b><div class="mut">แสดงเหนือช่องกรอกหลังผู้ตอบส่งแบบสอบถาม (เว้นว่างไว้ = ไม่แสดงข้อความ)</div>
         <textarea class="f" id="stNote" rows="3">${esc(settings.identityNote??DEFAULT_NOTE)}</textarea>
         <div style="text-align:right;margin-top:4px"><button class="btn sm sec" type="button" id="btnNoteDef">ใช้ข้อความค่าเริ่มต้น</button></div></div>
+      <div class="sw"><div><b>จัดเก็บข้อมูล Try out</b><div class="mut" id="tryInfo">${settings.tryoutArchived&&settings.tryoutCutoff?`กำลังซ่อนข้อมูลที่บันทึกถึง ${new Date(Number(settings.tryoutCutoff)).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})} · คำตอบ ${RES_ALL.length-RES.length} ชุด · รายชื่อ ${WHO_ALL.length-WHO.length} รายการ (ข้อมูลยังอยู่ในฐานข้อมูล ยกเลิกติ๊กเพื่อแสดงกลับ)`:`ติ๊กเพื่อซ่อนข้อมูล Try out ทั้งหมด (ที่บันทึกก่อนเวลาที่ติ๊ก) ออกจากข้อมูลฉบับจริง ทั้งสรุป แดชบอร์ด คำตอบ รายชื่อ และไฟล์ส่งออก · ตอนนี้มีคำตอบ ${RES_ALL.length} ชุด`}</div></div><label class="tg"><input type="checkbox" id="stTry" ${settings.tryoutArchived?'checked':''}><i></i></label></div>
       <div class="sw"><div><b>เปิดรับคำตอบ</b><div class="mut">ปิดเมื่อเก็บข้อมูลครบแล้ว ผู้เข้าลิงก์จะเห็นข้อความปิดรับ</div></div><label class="tg"><input type="checkbox" id="stOpen" ${settings.acceptResponses!==false?'checked':''}><i></i></label></div>
       <div class="sw"><div><b>แจ้งเตือนเข้าอีเมลเมื่อมีคำตอบใหม่</b><div class="mut">ส่งเข้า nonthaphathr@gmail.com ทันที และสลับเป็นสรุปรายวันเมื่อใกล้ชนโควต้า</div></div><label class="tg"><input type="checkbox" id="stNotify" ${settings.notifyEnabled!==false?'checked':''}><i></i></label></div>
       <div class="sw" style="display:block"><b>Google Apps Script Web App URL</b><div class="mut">นำโค้ดจาก <code>apps-script/Code.gs</code> ไป Deploy แล้ววางลิงก์ <code>https://script.google.com/macros/s/.../exec</code></div>
@@ -932,6 +937,14 @@ function renderPane(){
       <div class="center" style="margin-top:14px"><button class="btn" id="btnSaveSet">บันทึกการตั้งค่า</button></div></div>
       <div class="card" id="scanCard"></div>`;
     $('#btnNoteDef').onclick=()=>{$('#stNote').value=DEFAULT_NOTE};
+    $('#stTry').onchange=async e=>{
+      const on=e.target.checked;
+      const msg=on?`ซ่อนข้อมูล Try out ทั้งหมดที่บันทึกจนถึงตอนนี้ (คำตอบ ${RES_ALL.length} ชุด, รายชื่อ ${WHO_ALL.length} รายการ) ออกจากข้อมูลฉบับจริง?\nข้อมูลไม่ถูกลบ ยกเลิกติ๊กภายหลังเพื่อแสดงกลับได้`:'แสดงข้อมูล Try out กลับมารวมกับข้อมูลฉบับจริง?';
+      if(!confirm(msg)){e.target.checked=!on;return}
+      const v=on?{tryoutArchived:true,tryoutCutoff:Math.max(Date.now(),...RES_ALL.concat(WHO_ALL).map(x=>tsMs(x.createdAt)))}:{tryoutArchived:false};
+      try{await db.collection('settings').doc('app').set(v,{merge:true});settings={...settings,...v};applyTryout();renderPane();toast(on?'จัดเก็บข้อมูล Try out แล้ว':'แสดงข้อมูล Try out กลับแล้ว')}
+      catch(err){e.target.checked=!on;toast('บันทึกไม่สำเร็จ: '+err.message)}
+    };
     $('#btnTestNotify').onclick=async()=>{
       const url=$('#stNotifyUrl').value.trim(),reserve=Math.max(2,Math.min(90,Math.round(Number($('#stQuotaReserve').value)||15)));
       const msg=$('#notifyTestMsg');
@@ -959,7 +972,7 @@ $('#pane')&&document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-del]');if(!b)return;
   const [col,id]=b.dataset.del.split(':');
   if(!confirm('ยืนยันการลบรายการนี้? (ลบแล้วกู้คืนไม่ได้)'))return;
-  try{await db.collection(col).doc(id).delete();if(col==='responses')RES=RES.filter(x=>x.id!==id);else WHO=WHO.filter(x=>x.id!==id);renderPane();toast('ลบแล้ว')}catch(err){toast('ลบไม่สำเร็จ: '+err.message)}
+  try{await db.collection(col).doc(id).delete();if(col==='responses')RES_ALL=RES_ALL.filter(x=>x.id!==id);else WHO_ALL=WHO_ALL.filter(x=>x.id!==id);applyTryout();renderPane();toast('ลบแล้ว')}catch(err){toast('ลบไม่สำเร็จ: '+err.message)}
 });
 /* ====== แท็บติดตามรายโรงเรียน ====== */
 function schoolLink(code){return location.origin+location.pathname+'?s='+code}
@@ -1142,7 +1155,7 @@ async function importScan(pi){
   const miss=DEMO.find(q=>!p.demo[q.k]);if(miss){toast(`ผู้ตอบคนที่ ${pi+1}: ยังไม่ได้เลือก "${miss.label.replace(/^\d+\.\s*/,'')}"`);p.open=true;return false}
   const na=p.ans.findIndex(a=>a.v==null);if(na>=0){toast(`ผู้ตอบคนที่ ${pi+1}: ยังไม่ได้เลือกคำตอบ ${na<25?'EI':'TW'} ข้อ ${na%25+1}`);p.open=true;return false}
   const body={position:p.demo.position,gender:p.demo.gender,age:p.demo.age,education:p.demo.education,experience:p.demo.experience,schoolSize:p.demo.schoolSize,ei:p.ans.slice(0,25).map(a=>a.v),tw:p.ans.slice(25).map(a=>a.v)};
-  try{await db.collection('responses').add({createdAt:firebase.firestore.FieldValue.serverTimestamp(),source:'scan',...body});p.done=true;RES.unshift({id:'local'+Date.now()+'_'+pi,createdAt:{toDate:()=>new Date()},source:'scan',...body});return true}
+  try{await db.collection('responses').add({createdAt:firebase.firestore.FieldValue.serverTimestamp(),source:'scan',...body});p.done=true;RES_ALL.unshift({id:'local'+Date.now()+'_'+pi,createdAt:{toDate:()=>new Date()},source:'scan',...body});applyTryout();return true}
   catch(e){console.error(e);toast(/permission/i.test(e.message)?'นำเข้าไม่ได้: ต้อง Publish firestore.rules ใหม่ก่อน (เพิ่มฟิลด์ source)':'นำเข้าไม่สำเร็จ: '+e.message,5200);return false}
 }
 function bindScan(){
