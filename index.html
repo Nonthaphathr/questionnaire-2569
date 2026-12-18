@@ -874,11 +874,12 @@ function applyTryout(){RES=RES_ALL.filter(x=>!isTryout(x));WHO=WHO_ALL.filter(x=
 async function login(e){
   e.preventDefault();$('#btnLogin').disabled=true;$('#loginErr').classList.add('hidden');
   try{
+    // บันทึกวันก่อนล็อกอิน: กันตัวตรวจ onAuthStateChanged สั่งออกจากระบบระหว่างกำลังล็อกอิน (เคยทำให้โหลดข้อมูลไม่ได้ ตัวเลขเป็น 0)
+    try{localStorage.setItem(ADMIN_DAY_KEY,dayStr())}catch(_){}
     await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     await auth.signInWithEmailAndPassword(ADMIN_EMAIL,$('#pw').value);
-    try{localStorage.setItem(ADMIN_DAY_KEY,dayStr())}catch(_){}
     $('#pw').value='';$('#mLogin').classList.add('hidden');await openAdmin();
-  }catch(err){$('#loginErr').textContent='รหัสผ่านไม่ถูกต้อง';$('#loginErr').classList.remove('hidden')}
+  }catch(err){try{if(!auth.currentUser)localStorage.removeItem(ADMIN_DAY_KEY)}catch(_){}$('#loginErr').textContent='รหัสผ่านไม่ถูกต้อง';$('#loginErr').classList.remove('hidden')}
   $('#btnLogin').disabled=false;
 }
 async function logout(){try{localStorage.removeItem(ADMIN_DAY_KEY)}catch(_){}await auth.signOut();$('#admin').classList.add('hidden')}
@@ -894,7 +895,8 @@ async function openAdmin(){
     CHK=c?c.docs.map(d=>({id:d.id,...d.data()})):null;
     if(s.exists) settings={...settings,...s.data()};
     applyTryout();renderPane();
-  }catch(e){console.error(e);$('#pane').innerHTML='<div class="card">โหลดข้อมูลไม่สำเร็จ: '+esc(e.message)+'</div>'}
+  }catch(e){console.error(e);$('#pane').innerHTML='<div class="card">โหลดข้อมูลไม่สำเร็จ: '+esc(e.message)+'<div style="margin-top:10px"><button class="btn sm" id="btnReAdmin">ลองโหลดใหม่</button> <button class="btn sm sec" id="btnReLogin">เข้าสู่ระบบใหม่</button></div></div>';
+    $('#btnReAdmin').onclick=openAdmin;$('#btnReLogin').onclick=async()=>{await logout();$('#mLogin').classList.remove('hidden');$('#pw').focus()}}
 }
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 const lvl=m=>m>=4.5?'มากที่สุด':m>=3.5?'มาก':m>=2.5?'ปานกลาง':m>=1.5?'น้อย':'น้อยที่สุด';
