@@ -244,7 +244,7 @@ body{background-color:#d8d1c2;background-image:radial-gradient(1200px 700px at 5
 #app select.f{width:100%;font:inherit;padding:11px 12px;border:1.5px solid #cfc8b7;border-radius:4px;background:#fff}
 #app footer{color:#6b6453}#app footer a{color:#6b6453}
 /* ---------- แอนิเมชันพลิกกระดาษ ---------- */
-.flipwrap{position:fixed;z-index:110;perspective:2000px;perspective-origin:20% 50%;pointer-events:none}
+.flipwrap{position:fixed;z-index:110;perspective:var(--pv,6000px);perspective-origin:0 50%;pointer-events:none}
 .flipwrap .leaf{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d;will-change:transform}
 .flipwrap.fwd .leaf{animation:pfFwd var(--d) cubic-bezier(.42,.08,.22,1) both}
 .flipwrap.back .leaf{animation:pfBack var(--d) cubic-bezier(.42,.08,.22,1) both}
@@ -262,8 +262,8 @@ body{background-color:#d8d1c2;background-image:radial-gradient(1200px 700px at 5
 .flipwrap.done{opacity:0;transition:opacity .25s ease}
 .flipcover{position:fixed;inset:0;z-index:105;pointer-events:none;background-color:#d8d1c2}
 /* หมุนทั้งแผ่นเป็นชิ้นเดียว: ยกขึ้นเล็กน้อยตอนกลางทาง แล้ววางลงอีกฝั่ง */
-@keyframes pfFwd{0%{transform:rotateY(0)}45%{transform:translateZ(60px) rotateY(-80deg)}100%{transform:translateZ(0) rotateY(-180deg)}}
-@keyframes pfBack{0%{transform:translateZ(0) rotateY(-180deg)}55%{transform:translateZ(60px) rotateY(-100deg)}100%{transform:rotateY(0)}}
+@keyframes pfFwd{0%{transform:rotateY(0)}100%{transform:rotateY(-180deg)}}
+@keyframes pfBack{0%{transform:rotateY(-180deg)}100%{transform:rotateY(0)}}
 @keyframes pfShadeF{0%{opacity:0}50%{opacity:1}100%{opacity:.6}}
 @keyframes pfDrop{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
 /* แถบปุ่มล่างสไลด์ขึ้นตามหลังพลิกกระดาษเสร็จ */
@@ -529,7 +529,7 @@ function visibleSheet(view){
 }
 function makeLeaf(sh,r,top,bot,dir,D){
   const wrap=document.createElement('div');wrap.className='flipwrap '+dir;
-  wrap.style.cssText=`left:${r.left}px;top:${top}px;width:${r.width}px;height:${bot-top}px;--d:${D}ms`;
+  wrap.style.cssText=`left:${r.left}px;top:${top}px;width:${r.width}px;height:${bot-top}px;--d:${D}ms;--pv:${Math.round(Math.max(r.width,bot-top)*6)}px`;
   const drop=document.createElement('div');drop.className='drop';
   const leaf=document.createElement('div');leaf.className='leaf';
   const f=document.createElement('div');f.className='face front';f.appendChild(cloneSheet(sh,r,top));
