@@ -579,7 +579,7 @@ function init(){
   $('#btnHomeThanks').onclick=()=>{if(!$('#idCard').classList.contains('hidden')&&!confirm('ยังไม่ได้บันทึกชื่อ–สกุลและโรงเรียน ต้องการกลับหน้าหลักเลยหรือไม่?'))return;if(!$('#schCard').classList.contains('hidden')&&!confirm('ยังไม่ได้ระบุโรงเรียน ต้องการกลับหน้าหลักเลยหรือไม่?'))return;clearDraft();location.reload()};
   $('#btnSubmit').onclick=submit;
   $('#btnId').onclick=saveId;
-  $('#lnkAdmin').onclick=()=>{$('#mLogin').classList.remove('hidden');$('#pw').focus()};
+  $('#lnkAdmin').onclick=()=>{if(adminValid()){openAdmin();return}$('#mLogin').classList.remove('hidden');$('#pw').focus()};
   $('#btnLoginCancel').onclick=()=>$('#mLogin').classList.add('hidden');
   $('#fLogin').onsubmit=login;
   $('#btnLogout').onclick=logout;
@@ -874,13 +874,18 @@ function applyTryout(){RES=RES_ALL.filter(x=>!isTryout(x));WHO=WHO_ALL.filter(x=
 async function login(e){
   e.preventDefault();$('#btnLogin').disabled=true;$('#loginErr').classList.add('hidden');
   try{
-    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     await auth.signInWithEmailAndPassword(ADMIN_EMAIL,$('#pw').value);
+    try{localStorage.setItem(ADMIN_DAY_KEY,dayStr())}catch(_){}
     $('#pw').value='';$('#mLogin').classList.add('hidden');await openAdmin();
   }catch(err){$('#loginErr').textContent='รหัสผ่านไม่ถูกต้อง';$('#loginErr').classList.remove('hidden')}
   $('#btnLogin').disabled=false;
 }
-async function logout(){await auth.signOut();$('#admin').classList.add('hidden')}
+async function logout(){try{localStorage.removeItem(ADMIN_DAY_KEY)}catch(_){}await auth.signOut();$('#admin').classList.add('hidden')}
+/* ====== จดจำการเข้าสู่ระบบผู้ดูแลตลอดวัน: ใส่รหัสครั้งเดียว ใช้ได้ถึงเที่ยงคืน (วันใหม่ต้องใส่รหัสใหม่) ====== */
+const ADMIN_DAY_KEY='q2569_admin_day';
+function adminValid(){let d=null;try{d=localStorage.getItem(ADMIN_DAY_KEY)}catch(_){}return !!(auth.currentUser&&auth.currentUser.email===ADMIN_EMAIL&&d===dayStr())}
+if(auth.onAuthStateChanged)auth.onAuthStateChanged(u=>{if(u&&!adminValid()){try{localStorage.removeItem(ADMIN_DAY_KEY)}catch(_){}auth.signOut()}});
 async function openAdmin(){
   $('#admin').classList.remove('hidden');$('#pane').innerHTML='<div class="card center">กำลังโหลด…</div>';
   try{
