@@ -244,18 +244,31 @@ body{background-color:#d8d1c2;background-image:radial-gradient(1200px 700px at 5
 #app select.f{width:100%;font:inherit;padding:11px 12px;border:1.5px solid #cfc8b7;border-radius:4px;background:#fff}
 #app footer{color:#6b6453}#app footer a{color:#6b6453}
 /* ---------- แอนิเมชันพลิกกระดาษ ---------- */
-.flipwrap{position:fixed;z-index:110;perspective:1700px;perspective-origin:30% 50%;pointer-events:none}
-.flipwrap .strip{position:absolute;top:0;height:100%;transform-origin:0 50%;transform-style:preserve-3d;will-change:transform}
-.flipwrap .face{position:absolute;inset:0;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.flipwrap{position:fixed;z-index:110;perspective:2000px;perspective-origin:20% 50%;pointer-events:none}
+.flipwrap .leaf{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d;will-change:transform}
+.flipwrap.fwd .leaf{animation:pfFwd var(--d) cubic-bezier(.42,.08,.22,1) both}
+.flipwrap.back .leaf{animation:pfBack var(--d) cubic-bezier(.42,.08,.22,1) both}
+.flipwrap .face{position:absolute;inset:0;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:3px}
 .flipwrap .front{background:var(--paper,#fffdf7)}
 .flipwrap .front>*{box-shadow:none!important}
-.flipwrap .front:after{content:"";position:absolute;inset:0;background:rgba(60,45,20,var(--sh));opacity:0;animation:pfShine var(--d) ease-in-out both}
-.flipwrap .back{transform:rotateY(180deg);background:hsl(42 40% var(--bl))}
-.flipwrap .seam{position:absolute;top:0;bottom:0;left:0;width:22px;background:linear-gradient(90deg,rgba(60,45,20,.18),transparent);pointer-events:none}
-.flipwrap .drop{position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,30,15,.22),rgba(40,30,15,.06) 50%,rgba(40,30,15,0) 85%);-webkit-mask-image:linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent);animation:pfDrop var(--d) cubic-bezier(.4,0,.2,1) both}
-.flipwrap.done{opacity:0;transition:opacity .28s ease}
-@keyframes pfDrop{0%{opacity:0}25%{opacity:1}100%{opacity:0;transform:translateX(-30%)}}
-@keyframes pfShine{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
+.flipwrap .front:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(60,45,20,.05),rgba(255,255,255,.18) 35%,rgba(60,45,20,.32));opacity:0}
+.flipwrap.fwd .front:after{animation:pfShadeF var(--d) ease-in both}
+.flipwrap.back .front:after{animation:pfShadeF var(--d) ease-out reverse both}
+.flipwrap .bface{transform:rotateY(180deg);background:linear-gradient(270deg,#ece5d4,#fbf7ee 45%,#f1ebdd);box-shadow:inset 0 0 40px rgba(60,45,20,.14)}
+.flipwrap .under{position:absolute;inset:0;background:transparent}
+.flipwrap .drop{position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,30,15,.25),rgba(40,30,15,.08) 50%,rgba(40,30,15,0) 85%);-webkit-mask-image:linear-gradient(180deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(180deg,transparent,#000 8%,#000 92%,transparent);opacity:0}
+.flipwrap.fwd .drop{animation:pfDrop var(--d) ease-out both}
+.flipwrap.back .drop{animation:pfDrop var(--d) ease-in reverse both}
+.flipwrap.done{opacity:0;transition:opacity .25s ease}
+.flipcover{position:fixed;inset:0;z-index:105;pointer-events:none;background-color:#d8d1c2}
+/* หมุนทั้งแผ่นเป็นชิ้นเดียว: ยกขึ้นเล็กน้อยตอนกลางทาง แล้ววางลงอีกฝั่ง */
+@keyframes pfFwd{0%{transform:rotateY(0)}45%{transform:translateZ(60px) rotateY(-80deg)}100%{transform:translateZ(0) rotateY(-180deg)}}
+@keyframes pfBack{0%{transform:translateZ(0) rotateY(-180deg)}55%{transform:translateZ(60px) rotateY(-100deg)}100%{transform:rotateY(0)}}
+@keyframes pfShadeF{0%{opacity:0}50%{opacity:1}100%{opacity:.6}}
+@keyframes pfDrop{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+/* แถบปุ่มล่างสไลด์ขึ้นตามหลังพลิกกระดาษเสร็จ */
+#submitbar{transition:transform .5s cubic-bezier(.2,.9,.25,1.1)}
+#submitbar.wait{transform:translateY(115%)}
 @media(max-width:620px){
   #app{padding-top:14px}
   #app .card,#app .sheet{padding:24px 18px 22px}
@@ -501,49 +514,65 @@ let stage='intro';
 function show(id){stage={vIntro:'intro',vForm:'form',vThanks:'thanks'}[id];['vIntro','vForm','vThanks'].forEach(x=>{const e=$('#'+x);e.classList.toggle('hidden',x!==id);if(x===id){e.classList.remove('fadein');void e.offsetWidth;e.classList.add('fadein')}});$('#submitbar').classList.toggle('hidden',id!=='vForm');window.scrollTo({top:0,behavior:'instant'});if(typeof syncScrollHint==='function')syncScrollHint()}
 /* ====== แอนิเมชันพลิกกระดาษ: โคลนแผ่นที่เห็นอยู่ แล้วพลิกออกไปทางซ้าย เผยหน้าถัดไป ====== */
 const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-function flipTo(id,after){
-  const cur=$('#'+({intro:'vIntro',form:'vForm',thanks:'vThanks'}[stage]));
-  const sheets=cur?[...cur.querySelectorAll('.sheet')].filter(e=>!e.classList.contains('hidden')):[];
-  const mid=innerHeight/2;
-  const sh=sheets.find(e=>{const r=e.getBoundingClientRect();return r.top<=mid&&r.bottom>=mid})||sheets[0];
-  if(REDUCED||!sh){show(id);after&&after();return}
-  const r=sh.getBoundingClientRect(),top=Math.max(0,r.top),bot=Math.min(innerHeight,r.bottom);
-  if(bot-top<40){show(id);after&&after();return}
-  /* แผ่นกระดาษแบ่งเป็นแถบแนวตั้งซ้อนกัน แต่ละแถบหมุนเพิ่มเล็กน้อยตามลำดับ ทำให้กระดาษโค้งงอเหมือนพลิกด้วยมือ */
-  const N=r.width<600?10:16,sw=r.width/N,D=r.width<600?1150:1350;
-  ensureFlipKeys(N);
-  const wrap=document.createElement('div');wrap.className='flipwrap';
-  wrap.style.cssText=`left:${r.left}px;top:${top}px;width:${r.width}px;height:${bot-top}px;--d:${D}ms`;
-  const drop=document.createElement('div');drop.className='drop';wrap.appendChild(drop);
+function cloneSheet(sh,r,top){
   const c=sh.cloneNode(true);
   c.removeAttribute('id');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
   c.querySelectorAll('input').forEach(e=>e.removeAttribute('name'));
-  c.style.cssText=`position:absolute;top:${r.top-top}px;width:${r.width}px;margin:0`;
-  let parent=wrap;
-  for(let i=0;i<N;i++){
-    const st=document.createElement('div');st.className='strip';
-    const k=i/(N-1);st.style.cssText=`left:${i?sw:0}px;width:${sw+1.5}px;animation:pf${i} ${D}ms cubic-bezier(.45,.05,.3,1) both;--sh:${(.02+.2*k*k).toFixed(3)};--bl:${(95-9*k).toFixed(1)}%`;
-    const f=document.createElement('div');f.className='face front';
-    const cc=i?c.cloneNode(true):c;cc.style.left=(-i*sw)+'px';f.appendChild(cc);
-    const b=document.createElement('div');b.className='face back';
-    st.append(f,b);if(!i){const sm=document.createElement('div');sm.className='seam';st.appendChild(sm)}
-    parent.appendChild(st);parent=st;
-  }
-  $('#app').appendChild(wrap);
-  show(id);after&&after();
-  $('#'+id).classList.remove('fadein');
-  setTimeout(()=>wrap.classList.add('done'),D-120);
-  setTimeout(()=>wrap.remove(),D+250);
+  c.classList.remove('hidden','fadein');
+  c.style.cssText=`position:absolute;left:0;top:${r.top-top}px;width:${r.width}px;margin:0`;
+  return c;
 }
-let flipKeysN=0;
-function ensureFlipKeys(N){
-  if(flipKeysN>=N)return;flipKeysN=N;
-  /* มุมโค้งรวม ~100° กระจายเพิ่มขึ้นเรื่อย ๆ ไปทางขอบขวา (ขอบกระดาษยกนำก่อน แล้วค่อยคลายแบนราบเมื่อพลิกจบ) */
-  const C=200/(N*(N-1));
-  let css='@keyframes pf0{0%{transform:rotateY(0)}100%{transform:rotateY(-180deg)}}';
-  for(let i=1;i<N;i++){const a=C*i;
-    css+=`@keyframes pf${i}{0%{transform:rotateY(0)}18%{transform:rotateY(-${(a*.9).toFixed(2)}deg)}42%{transform:rotateY(-${a.toFixed(2)}deg)}72%{transform:rotateY(-${(a*.35).toFixed(2)}deg)}100%{transform:rotateY(0)}}`}
-  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+function visibleSheet(view){
+  const sheets=view?[...view.querySelectorAll('.sheet')].filter(e=>!e.classList.contains('hidden')):[];
+  const mid=innerHeight/2;
+  return sheets.find(e=>{const r=e.getBoundingClientRect();return r.top<=mid&&r.bottom>=mid})||sheets[0];
+}
+function makeLeaf(sh,r,top,bot,dir,D){
+  const wrap=document.createElement('div');wrap.className='flipwrap '+dir;
+  wrap.style.cssText=`left:${r.left}px;top:${top}px;width:${r.width}px;height:${bot-top}px;--d:${D}ms`;
+  const drop=document.createElement('div');drop.className='drop';
+  const leaf=document.createElement('div');leaf.className='leaf';
+  const f=document.createElement('div');f.className='face front';f.appendChild(cloneSheet(sh,r,top));
+  const b=document.createElement('div');b.className='face bface';
+  leaf.append(f,b);wrap.append(drop,leaf);
+  return wrap;
+}
+function slideBar(id,D){const sb=$('#submitbar');if(id!=='vForm')return;sb.classList.add('wait');setTimeout(()=>sb.classList.remove('wait'),D-80)}
+/* พลิกไปข้างหน้า: แผ่นที่เห็นอยู่พลิกทั้งแผ่นไปทางซ้าย เผยหน้าถัดไปที่อยู่ข้างใต้ */
+function flipTo(id,after){
+  const cur=$('#'+({intro:'vIntro',form:'vForm',thanks:'vThanks'}[stage]));
+  const sh=visibleSheet(cur);
+  if(REDUCED||!sh){show(id);after&&after();return}
+  const r=sh.getBoundingClientRect(),top=Math.max(0,r.top),bot=Math.min(innerHeight,r.bottom);
+  if(bot-top<40){show(id);after&&after();return}
+  const D=r.width<600?1000:1150;
+  const wrap=makeLeaf(sh,r,top,bot,'fwd',D);
+  $('#app').appendChild(wrap);
+  show(id);after&&after();slideBar(id,D);
+  $('#'+id).classList.remove('fadein');
+  setTimeout(()=>wrap.classList.add('done'),D-60);
+  setTimeout(()=>wrap.remove(),D+300);
+}
+/* พลิกย้อนกลับ (เช่น กลับหน้าหลัก): หน้าปกพลิกกลับมาจากทางซ้าย ประกบทับหน้าปัจจุบันเหมือนปิดหนังสือ */
+function flipBack(id,after){
+  const cur=$('#'+({intro:'vIntro',form:'vForm',thanks:'vThanks'}[stage]));
+  const sh0=visibleSheet(cur);
+  if(REDUCED||!sh0){show(id);after&&after();return}
+  // ภาพหน้าปัจจุบันค้างไว้ข้างใต้ระหว่างที่ปกพลิกกลับมา
+  const r0=sh0.getBoundingClientRect(),t0=Math.max(0,r0.top),b0=Math.min(innerHeight,r0.bottom);
+  const cover=document.createElement('div');cover.className='flipcover';
+  const hold=document.createElement('div');hold.style.cssText=`position:absolute;left:${r0.left}px;top:${t0}px;width:${r0.width}px;height:${Math.max(0,b0-t0)}px;overflow:hidden;background:var(--paper,#fffdf7);box-shadow:0 10px 30px -10px rgba(60,45,20,.35)`;
+  hold.appendChild(cloneSheet(sh0,r0,t0));cover.appendChild(hold);
+  $('#app').appendChild(cover);$('#submitbar').classList.add('wait');
+  show(id);after&&after();$('#'+id).classList.remove('fadein');
+  const sh=visibleSheet($('#'+id));
+  if(!sh){cover.remove();return}
+  const r=sh.getBoundingClientRect(),top=Math.max(0,r.top),bot=Math.min(innerHeight,r.bottom);
+  const D=r.width<600?1000:1150;
+  const wrap=makeLeaf(sh,r,top,bot,'back',D);wrap.style.zIndex=111;
+  $('#app').appendChild(wrap);
+  setTimeout(()=>{cover.remove();wrap.classList.add('done')},D-40);
+  setTimeout(()=>wrap.remove(),D+300);
 }
 
 /* ====== Firebase ====== */
@@ -604,7 +633,7 @@ function init(){
   $('#lnkNew').onclick=()=>{clearDraft();location.reload()};
   $('#btnStart').onclick=startOrResume;
   $('#lnkRestart').onclick=()=>{if(!confirm('ล้างคำตอบที่ทำค้างไว้ แล้วเริ่มทำใหม่?'))return;clearDraft();location.reload()};
-  $('#btnHomeForm').onclick=()=>{flushSave();flipTo('vIntro',updateStart)};
+  $('#btnHomeForm').onclick=()=>{flushSave();flipBack('vIntro',updateStart)};
   $('#btnSch').onclick=saveSchool;
   $('#schSel').innerHTML+=SCHOOLS.map(x=>`<option value="${x[0]}">โรงเรียน${esc(x[3])} (อ.${esc(x[2])})</option>`).join('');
   if(SCHOOL){$('#schoolName').textContent=schName(SCHOOL);$('#schoolStamp').classList.remove('hidden');$('#schoolAnon').classList.remove('hidden')}
