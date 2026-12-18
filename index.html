@@ -268,6 +268,7 @@ body{background-color:#d8d1c2;background-image:radial-gradient(1200px 700px at 5
 }
 @media (prefers-reduced-motion:reduce){.flipwrap{display:none}}
 /* ---------- ติดตามรายโรงเรียน (admin) ---------- */
+.sc-school select{width:100%;max-width:520px;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;display:block}
 .trk td.c,.trk th.c{text-align:center}.trk .ok{color:#166534;font-weight:700}.trk .pb{display:inline-block;width:70px;height:8px;background:#e2e8f0;border-radius:9px;vertical-align:middle;overflow:hidden;margin-right:6px}.trk .pb i{display:block;height:100%;background:#16a34a}
 </style>
 </head>
@@ -701,9 +702,9 @@ function notifyResponse(responseId,data){
 }
 /* ====== ติดตามรายโรงเรียนแบบไม่ระบุตัวตน ======
    เก็บเฉพาะ รหัสโรงเรียน + ตำแหน่ง + วันที่ ใน collection แยก (checkins) ไม่มีเวลาละเอียด ไม่มี id คำตอบ จึงโยงกลับไปหาคำตอบรายคนไม่ได้ */
-function checkin(code,role){
-  const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  return db.collection('checkins').add({school:code,role,day}).catch(e=>console.warn('checkin',e));
+function dayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function checkin(code,role,source='online'){
+  return db.collection('checkins').add({school:code,role,day:dayStr(),source}).catch(e=>console.warn('checkin',e));
 }
 async function saveSchool(){
   const code=$('#schSel').value;if(!code){toast('กรุณาเลือกโรงเรียน');return}
@@ -977,8 +978,8 @@ $('#pane')&&document.addEventListener('click',async e=>{
 /* ====== แท็บติดตามรายโรงเรียน ====== */
 function schoolLink(code){return location.origin+location.pathname+'?s='+code}
 function trackRows(){
-  const m={};(CHK||[]).forEach(c=>{const k=c.school;m[k]=m[k]||{a:0,t:0};if(c.role==='ผู้บริหาร')m[k].a++;else m[k].t++});
-  return SCHOOLS.map(x=>({code:x[0],zone:x[1],amp:x[2],name:x[3],size:x[4],ta:x[5],tt:x[6],a:(m[x[0]]||{}).a||0,t:(m[x[0]]||{}).t||0}));
+  const m={};(CHK||[]).forEach(c=>{const k=c.school;m[k]=m[k]||{a:0,t:0,sc:0};if(c.role==='ผู้บริหาร')m[k].a++;else m[k].t++;if(c.source==='scan')m[k].sc++});
+  return SCHOOLS.map(x=>({code:x[0],zone:x[1],amp:x[2],name:x[3],size:x[4],ta:x[5],tt:x[6],a:(m[x[0]]||{}).a||0,t:(m[x[0]]||{}).t||0,sc:(m[x[0]]||{}).sc||0}));
 }
 function renderTrack(P){
   if(CHK===null){P.innerHTML=`<div class="card"><p style="color:var(--warn)">ยังอ่านข้อมูลติดตามรายโรงเรียนไม่ได้ — ต้องเผยแพร่กฎ Firestore ชุดใหม่ (เพิ่ม <code>checkins</code>) ใน Firebase Console ก่อน</p></div>`;return}
@@ -987,11 +988,11 @@ function renderTrack(P){
   P.innerHTML=`<div class="card"><div class="stats">
     <div class="stat"><b>${done}/${R.length}</b>โรงเรียนครบตามเป้า</div><div class="stat"><b>${none}</b>ยังไม่มีผู้ตอบ</div>
     <div class="stat"><b>${A}/${TA}</b>ผู้บริหาร</div><div class="stat"><b>${T}/${TT}</b>ครู</div></div>
-    <p class="mut">นับจากผู้ที่เข้าผ่าน <b>ลิงก์ประจำโรงเรียน</b> (หรือเลือกโรงเรียนหลังส่ง) เท่านั้น ไม่เก็บชื่อผู้ตอบ และไม่ผูกกับคำตอบรายคน · ชุดที่สแกนจากกระดาษไม่ถูกนับในแท็บนี้</p>
+    <p class="mut">นับจากผู้ที่เข้าผ่าน <b>ลิงก์ประจำโรงเรียน</b> (หรือเลือกโรงเรียนหลังส่ง) เท่านั้น ไม่เก็บชื่อผู้ตอบ และไม่ผูกกับคำตอบรายคน · ชุดกระดาษที่สแกนนำเข้า นับตามโรงเรียนที่เลือกก่อนสแกน</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn sm" id="btnCopyAll">📋 คัดลอกลิงก์ทุกโรงเรียน</button></div>
-    <div class="tbl trk"><table><tr><th>#</th><th>โซน</th><th>อำเภอ</th><th>โรงเรียน</th><th>ขนาด</th><th class="c">ผู้บริหาร</th><th class="c">ครู</th><th>ความคืบหน้า</th><th>ลิงก์</th></tr>
+    <div class="tbl trk"><table><tr><th>#</th><th>โซน</th><th>อำเภอ</th><th>โรงเรียน</th><th>ขนาด</th><th class="c">ผู้บริหาร</th><th class="c">ครู</th><th class="c">กระดาษ</th><th>ความคืบหน้า</th><th>ลิงก์</th></tr>
     ${R.map((r,i)=>{const pct=Math.round(100*(Math.min(r.a,r.ta)+Math.min(r.t,r.tt))/(r.ta+r.tt));return `<tr><td>${i+1}</td><td>${r.zone}</td><td>${esc(r.amp)}</td><td>${esc(r.name)}</td><td>${r.size}</td>
-      <td class="c ${r.a>=r.ta?'ok':''}">${r.a}/${r.ta}</td><td class="c ${r.t>=r.tt?'ok':''}">${r.t}/${r.tt}</td>
+      <td class="c ${r.a>=r.ta?'ok':''}">${r.a}/${r.ta}</td><td class="c ${r.t>=r.tt?'ok':''}">${r.t}/${r.tt}</td><td class="c">${r.sc||''}</td>
       <td><span class="pb"><i style="width:${pct}%"></i></span>${pct}%</td><td><button class="btn sm sec" data-copy="${r.code}">คัดลอก</button></td></tr>`}).join('')}</table></div></div>`;
   const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('คัดลอกแล้ว'),()=>prompt('คัดลอกข้อความนี้',t));
   P.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy(schoolLink(b.dataset.copy)));
@@ -1062,7 +1063,7 @@ function renderDash(P){
 
 /* ====== นำเข้าแบบสอบถามกระดาษ (สแกน → อ่านเครื่องหมาย ✓ → ตรวจทาน → นำเข้า) ====== */
 const SCAN_W=1241;
-const SCAN={files:[],list:[],stage:'pick',tiles:[],prog:null,msg:''};
+const SCAN={files:[],list:[],stage:'pick',tiles:[],prog:null,msg:'',school:''};
 const srcBadge=r=>r.source==='scan'?'<span class="bd" style="background:#0e7490">สแกนกระดาษ</span>':'<span class="bd" style="background:#0f766e">ตอบออนไลน์</span>';
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('โหลดไลบรารีไม่ได้'));document.head.appendChild(s)})}
 async function fileToPages(f){
@@ -1107,9 +1108,12 @@ const pending=()=>SCAN.list.map((p,i)=>i).filter(i=>!SCAN.list[i].done&&!SCAN.li
 function scanSteps(){const n={pick:1,reading:2,review:3}[SCAN.stage]+(SCAN.stage==='review'&&SCAN.list.length&&!pending().length?1:0);
   return `<ol class="sc-steps">${['เลือกไฟล์','อ่านข้อมูล','ตรวจทาน','นำเข้า'].map((t,i)=>`<li class="${i+1<n?'dn':i+1===n?'on':''}"><i>${i+1<n?'✓':i+1}</i><span>${t}</span></li>`).join('')}</ol>`}
 function pickHtml(){
-  return `<label class="sc-drop" id="scDrop"><input type="file" id="scanFiles" multiple accept="image/*,application/pdf" hidden><div class="ic">📄</div><b>ลากไฟล์มาวางที่นี่</b><span>หรือกดเพื่อเลือกไฟล์สแกน (JPG, PNG, PDF) เลือกได้หลายไฟล์</span></label>
+  return `<div class="sc-school"><label class="f" for="scanSchool">1. เลือกโรงเรียนของแบบสอบถามชุดนี้ <b style="color:var(--warn)">*</b></label>
+   <select class="f" id="scanSchool"><option value="">— เลือกโรงเรียนก่อนสแกน —</option>${SCHOOLS.map(x=>`<option value="${x[0]}" ${SCAN.school===x[0]?'selected':''}>${x[0]} · โรงเรียน${esc(x[3])} (อ.${esc(x[2])})</option>`).join('')}</select>
+   <p class="mut" style="margin:4px 0 12px">ทุกชุดที่นำเข้าในรอบนี้จะนับเป็นของโรงเรียนนี้ในแท็บ "ติดตามรายโรงเรียน" (ชื่อโรงเรียนไม่ถูกบันทึกลงในคำตอบ)</p></div>
+   <label class="sc-drop" id="scDrop"><input type="file" id="scanFiles" multiple accept="image/*,application/pdf" hidden><div class="ic">📄</div><b>ลากไฟล์มาวางที่นี่</b><span>หรือกดเพื่อเลือกไฟล์สแกน (JPG, PNG, PDF) เลือกได้หลายไฟล์</span></label>
    ${SCAN.files.length?`<div class="sc-files">${SCAN.files.map((f,i)=>`<span class="chip">${f.name.toLowerCase().endsWith('.pdf')?'📕':'🖼️'} ${esc(f.name)} <small>${(f.size/1024/1024).toFixed(1)} MB</small><button type="button" data-rm="${i}" aria-label="เอาออก">×</button></span>`).join('')}</div>`:''}
-   <div class="sc-act"><button class="btn" id="btnScan" ${SCAN.files.length?'':'disabled'}>เริ่มอ่านข้อมูล${SCAN.files.length?` (${SCAN.files.length} ไฟล์)`:''}</button></div>
+   <div class="sc-act"><button class="btn" id="btnScan" ${SCAN.files.length&&SCAN.school?'':'disabled'}>เริ่มอ่านข้อมูล${SCAN.files.length?` (${SCAN.files.length} ไฟล์)`:''}</button>${SCAN.files.length&&!SCAN.school?'<div class="mut" style="margin-top:6px;color:var(--warn)">เลือกโรงเรียนก่อนเริ่มอ่านข้อมูล</div>':''}</div>
    <details class="sc-tips"><summary>เคล็ดลับให้อ่านแม่นยำ</summary><ul><li>ใช้กับแบบสอบถามฉบับ v.2 พิมพ์ A4 ไม่ย่อ/ขยาย สแกนแนวตั้ง ความละเอียด 150 dpi ขึ้นไป</li><li>ภาพเอียงเล็กน้อยระบบปรับให้เอง · ภาพถ่ายมือถือที่มีเงาหรือโค้งอาจอ่านไม่ได้</li><li>ไฟล์เดียวมีหลายคนได้ ระบบแยกผู้ตอบเมื่อพบหน้าตอนที่ 1 หรือครบ 50 ข้อ</li><li>ประมวลผลในเบราว์เซอร์ของท่าน ไม่ส่งภาพออกไปที่ใด</li></ul></details>`;
 }
 function readingHtml(){
@@ -1142,7 +1146,8 @@ function reviewHtml(){
   const cards=SCAN.list.map((_,i)=>`<div data-card="${i}">${cardHtml(i)}</div>`).join('');
   const fin=!pend.length?`<div class="sc-done"><div class="ic">✅</div><b>เสร็จสิ้น นำเข้า ${nd} ราย</b><span class="mut">ข้อมูลอยู่ในแท็บ "คำตอบ" และ "แดชบอร์ด" แล้ว (ที่มา = สแกนกระดาษ)</span><div><button class="btn" id="scGoAns">ดูแท็บคำตอบ</button> <button class="btn sec" id="scReset">นำเข้าชุดใหม่</button></div></div>`:'';
   const bar=pend.length?`<div class="sc-bar"><button class="btn sec sm" id="scReset" type="button">เริ่มใหม่</button><button class="btn" id="scImpAll" type="button" ${rd.length?'':'disabled'}>นำเข้าที่พร้อมทั้งหมด (${rd.length})</button></div>`:'';
-  return sum+fin+cards+bar;
+  const schl=SCAN.school?`<div class="note" style="margin:0 0 10px">🏫 กำลังนำเข้าเป็นของ <b>${esc(schName(SCAN.school))}</b></div>`:'';
+  return schl+sum+fin+cards+bar;
 }
 function renderScanUI(){
   const el=document.getElementById('scanCard');if(!el)return;
@@ -1155,27 +1160,30 @@ async function importScan(pi){
   const miss=DEMO.find(q=>!p.demo[q.k]);if(miss){toast(`ผู้ตอบคนที่ ${pi+1}: ยังไม่ได้เลือก "${miss.label.replace(/^\d+\.\s*/,'')}"`);p.open=true;return false}
   const na=p.ans.findIndex(a=>a.v==null);if(na>=0){toast(`ผู้ตอบคนที่ ${pi+1}: ยังไม่ได้เลือกคำตอบ ${na<25?'EI':'TW'} ข้อ ${na%25+1}`);p.open=true;return false}
   const body={position:p.demo.position,gender:p.demo.gender,age:p.demo.age,education:p.demo.education,experience:p.demo.experience,schoolSize:p.demo.schoolSize,ei:p.ans.slice(0,25).map(a=>a.v),tw:p.ans.slice(25).map(a=>a.v)};
-  try{await db.collection('responses').add({createdAt:firebase.firestore.FieldValue.serverTimestamp(),source:'scan',...body});p.done=true;RES_ALL.unshift({id:'local'+Date.now()+'_'+pi,createdAt:{toDate:()=>new Date()},source:'scan',...body});applyTryout();return true}
+  if(!SCAN.school){toast('กรุณาเลือกโรงเรียนก่อนนำเข้า');return false}
+  try{await db.collection('responses').add({createdAt:firebase.firestore.FieldValue.serverTimestamp(),source:'scan',...body});p.done=true;
+    {const c={school:SCAN.school,role:body.position==='ผู้บริหาร'?'ผู้บริหาร':'ครู',day:dayStr(),source:'scan'};checkin(c.school,c.role,'scan');if(CHK)CHK.push(c)}
+    RES_ALL.unshift({id:'local'+Date.now()+'_'+pi,createdAt:{toDate:()=>new Date()},source:'scan',...body});applyTryout();return true}
   catch(e){console.error(e);toast(/permission/i.test(e.message)?'นำเข้าไม่ได้: ต้อง Publish firestore.rules ใหม่ก่อน (เพิ่มฟิลด์ source)':'นำเข้าไม่สำเร็จ: '+e.message,5200);return false}
 }
 function bindScan(){
   const el=document.getElementById('scanCard');renderScanUI();
   const redraw=pi=>{const c=el.querySelector(`[data-card="${pi}"]`);if(c)c.innerHTML=cardHtml(pi)};
-  el.addEventListener('change',e=>{if(e.target.id==='scanFiles'){setFiles(e.target.files);e.target.value=''}});
+  el.addEventListener('change',e=>{if(e.target.id==='scanFiles'){setFiles(e.target.files);e.target.value=''}else if(e.target.id==='scanSchool'){SCAN.school=e.target.value;renderScanUI()}});
   el.addEventListener('dragover',e=>{if(e.target.closest('#scDrop')){e.preventDefault();e.target.closest('#scDrop').classList.add('hv')}});
   el.addEventListener('dragleave',e=>{const d=e.target.closest('#scDrop');if(d)d.classList.remove('hv')});
   el.addEventListener('drop',e=>{if(e.target.closest('#scDrop')){e.preventDefault();setFiles(e.dataTransfer.files)}});
   el.addEventListener('click',async e=>{
     const t=e.target,b=t.closest('button');if(!b)return;
     if(b.dataset.rm!=null){SCAN.files.splice(+b.dataset.rm,1);renderScanUI()}
-    else if(b.id==='btnScan'){b.disabled=true;try{await runScan()}catch(err){console.error(err);toast('อ่านไม่สำเร็จ: '+err.message);SCAN.stage='pick';renderScanUI()}}
+    else if(b.id==='btnScan'){if(!SCAN.school){toast('กรุณาเลือกโรงเรียนก่อนสแกน');return}b.disabled=true;try{await runScan()}catch(err){console.error(err);toast('อ่านไม่สำเร็จ: '+err.message);SCAN.stage='pick';renderScanUI()}}
     else if(b.dataset.tg!=null){const p=SCAN.list[+b.dataset.tg];p.open=!p.open;redraw(+b.dataset.tg)}
     else if(b.dataset.d){const[pi,k,v]=b.dataset.d.split('|'),p=SCAN.list[+pi];p.demo[k]=v;p.dconf[k]='ok';redraw(+pi);renderSummaryOnly()}
     else if(b.dataset.a){const[pi,i,v]=b.dataset.a.split('|').map(Number),p=SCAN.list[pi];p.ans[i]={v,conf:'ok'};redraw(pi);renderSummaryOnly()}
     else if(b.dataset.skip!=null){if(confirm('ข้ามรายการนี้ (ไม่นำเข้า)?')){SCAN.list[+b.dataset.skip].skipped=true;renderScanUI()}}
     else if(b.dataset.imp!=null){b.disabled=true;const pi=+b.dataset.imp;if(await importScan(pi)){toast('นำเข้าแล้ว');renderScanUI()}else{renderScanUI()}}
     else if(b.id==='scImpAll'){b.disabled=true;let n=0;for(const i of pending()){const p=SCAN.list[i];if(!complete(p)||flagCnt(p))continue;if(await importScan(i))n++;else break}toast(n?`นำเข้า ${n} ราย`:'ยังไม่มีรายที่นำเข้าได้');renderScanUI()}
-    else if(b.id==='scReset'){SCAN.files=[];SCAN.list=[];SCAN.tiles=[];SCAN.stage='pick';renderScanUI()}
+    else if(b.id==='scReset'){SCAN.files=[];SCAN.list=[];SCAN.tiles=[];SCAN.stage='pick';SCAN.school='';renderScanUI()}
     else if(b.id==='scGoAns'){adminTab='ans';document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t==='ans'));renderPane()}
   });
   function renderSummaryOnly(){const s=el.querySelector('.sc-sum'),bar=el.querySelector('.sc-bar');if(!s)return;const tmp=document.createElement('div');tmp.innerHTML=reviewHtml();const ns=tmp.querySelector('.sc-sum');if(ns)s.innerHTML=ns.innerHTML;const nb=tmp.querySelector('.sc-bar');if(bar&&nb)bar.innerHTML=nb.innerHTML}
@@ -1191,7 +1199,7 @@ function exportXlsx(){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['ลำดับ','วันเวลา','ชื่อ-สกุล','โรงเรียน'],...wasc.map((w,i)=>[i+1,fmt(w.createdAt),w.name,w.school])]),'รายชื่อผู้ตอบ(ติดตาม)');
   const sum=[['หัวข้อ','ค่าเฉลี่ย','ระดับ'],...dimStats(EI,'ei').map(([g,m,l])=>['EI – '+g,+m.toFixed(2),l]),...dimStats(TW,'tw').map(([g,m,l])=>['TW – '+g,+m.toFixed(2),l])];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'สรุปรายด้าน');
-  if(CHK)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['ลำดับ','โซน','อำเภอ','โรงเรียน','ขนาด','ผู้บริหารตอบแล้ว','เป้าผู้บริหาร','ครูตอบแล้ว','เป้าครู','ลิงก์'],...trackRows().map((r,i)=>[i+1,r.zone,r.amp,r.name,r.size,r.a,r.ta,r.t,r.tt,schoolLink(r.code)])]),'ติดตามรายโรงเรียน');
+  if(CHK)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['ลำดับ','โซน','อำเภอ','โรงเรียน','ขนาด','ผู้บริหารตอบแล้ว','เป้าผู้บริหาร','ครูตอบแล้ว','เป้าครู','จากกระดาษ','ลิงก์'],...trackRows().map((r,i)=>[i+1,r.zone,r.amp,r.name,r.size,r.a,r.ta,r.t,r.tt,r.sc,schoolLink(r.code)])]),'ติดตามรายโรงเรียน');
   const S=reliability(RES),rel=[['รายการ','Cronbach α','ระดับ','Split-half (S-B)'],['ทั้งฉบับ 50 ข้อ',+f3(S.aAll),aLvl(S.aAll)[0],+f3(S.shAll)],['EI รวม 25 ข้อ',+f3(S.aEI),aLvl(S.aEI)[0],+f3(S.shEI)],['TW รวม 25 ข้อ',+f3(S.aTW),aLvl(S.aTW)[0],+f3(S.shTW)],...S.dims.map(d=>[d.ab+' – '+d.name,+f3(d.alpha),aLvl(d.alpha)[0],+f3(d.sh)]),[],['ข้อ','ข้อความ','ค่าเฉลี่ย','S.D.','corrected item-total r','α ถ้าตัดข้อ']];
   S.dims.forEach(d=>d.st.forEach((x,i)=>rel.push([d.ab+(d.n0+i+1),d.items[i],+f2(x.m),+f2(x.s),+f3(x.r),+f3(x.ad)])));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rel),'ความเชื่อมั่น');
