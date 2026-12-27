@@ -92,6 +92,7 @@ footer a{color:var(--mut);cursor:pointer;text-decoration:underline}
 table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}th{background:#f1f5f9;position:sticky;top:0}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .sw:first-of-type{border-top:0}
+.closesw.on{background:#fef2f2;margin:0 -12px;padding:12px;border-radius:8px}.closesw.on b{color:#b91c1c}
 .tg{position:relative;width:52px;height:30px;flex:none}.tg input{opacity:0;width:100%;height:100%;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
 .tg i{position:absolute;inset:0;background:#cbd5e1;border-radius:99px;transition:.2s}.tg i:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
 .tg input:checked+i{background:var(--pri)}.tg input:checked+i:after{left:25px}
@@ -320,7 +321,7 @@ body{background-color:#d8d1c2;background-image:radial-gradient(1200px 700px at 5
       <div class="sign">นายนนทพัทธ์ หิรัญเรือง<br><small>นักศึกษาหลักสูตรครุศาสตรมหาบัณฑิต สาขาวิชาการบริหารการศึกษา<br>มหาวิทยาลัยราชภัฏศรีสะเกษ</small></div>
       <div class="stampbox hidden" id="schoolStamp"><div class="stamp"><span id="schoolName"></span><small>ลิงก์สำหรับโรงเรียน</small></div></div>
       <p class="anon hidden" id="schoolAnon">ลิงก์นี้ระบุเพียงชื่อโรงเรียนเพื่อนับจำนวนผู้ตอบ ไม่บันทึกชื่อผู้ตอบ และไม่ผูกกับคำตอบของท่าน</p>
-      <div id="closedMsg" class="note hidden" style="background:#fef2f2;border-color:#dc2626">ขณะนี้ปิดรับคำตอบแล้ว ขออภัยในความไม่สะดวก</div>
+      <div id="closedMsg" class="note hidden" style="background:#fef2f2;border-color:#dc2626;text-align:center;font-weight:600">ขณะนี้ปิดรับคำตอบแล้ว ขอขอบคุณทุกท่านที่ให้ความร่วมมือ</div>
       <div class="actions">
         <button class="btn" id="btnStart">เริ่มตอบแบบสอบถาม</button>
         <div class="resume hidden" id="resumeInfo"><span id="resumeTxt"></span> · <a id="lnkRestart">เริ่มทำใหม่</a></div>
@@ -580,13 +581,19 @@ firebase.initializeApp(FB_CONFIG);
 const auth = firebase.auth(), db = firebase.firestore();
 const DEFAULT_NOTE='รบกวนท่านผู้ตอบแบบสอบถามบนช่องทางออนไลน์ได้กรอกชื่อ-สกุล และโรงเรียน เพื่อสะดวกในการติดตามข้อมูล Try out ของผู้วิจัย';
 const DEFAULT_NOTIFY_URL='https://script.google.com/macros/s/AKfycbxJwhmeHB8L1NEIvra-3oZECncYL2Hi-OKxuEzyIHEzsN_D1RnXZTqsul7nYPShIPyO/exec';
+const DEFAULT_CLOSED='ขณะนี้ปิดรับคำตอบแล้ว ขอขอบคุณทุกท่านที่ให้ความร่วมมือ';
 let settings = {askIdentity:true, acceptResponses:true, identityNote:DEFAULT_NOTE, notifyEnabled:true, notifyUrl:DEFAULT_NOTIFY_URL, notifyQuotaReserve:15};
 function applyNote(){const n=settings.identityNote??DEFAULT_NOTE;$('#idNote').textContent=n;$('#idNote').classList.toggle('hidden',!String(n).trim())}
 async function loadSettings(){
   try{const d=await db.collection('settings').doc('app').get(); if(d.exists) settings={...settings,...d.data()};}catch(e){console.warn('settings',e)}
   applyNote();
-  $('#closedMsg').classList.toggle('hidden',settings.acceptResponses!==false);
-  $('#btnStart').classList.toggle('hidden',settings.acceptResponses===false);
+  applyClosed();
+}
+function applyClosed(){
+  const closed=settings.acceptResponses===false;
+  $('#closedMsg').textContent=settings.closedNote||DEFAULT_CLOSED;
+  $('#closedMsg').classList.toggle('hidden',!closed);
+  $('#btnStart').classList.toggle('hidden',closed);
   updateStart();
 }
 
@@ -691,7 +698,7 @@ function updateStart(){
       const dn=DEMO.filter(q=>d.demo&&d.demo[q.k]).length,t=(d.touched||[]).length;
       $('#resumeTxt').textContent=`มีคำตอบที่ทำค้างไว้ในเครื่องนี้ (ตอนที่ 1: ${dn}/${DEMO.length} · ตอนที่ 2–3: ${t}/50 ข้อ)`;
     }else $('#resumeTxt').textContent='ส่งแบบสอบถามแล้ว เหลือขั้นตอนสุดท้าย';
-    info.classList.remove('hidden');
+    info.classList.toggle('hidden',settings.acceptResponses===false);
   }else{b.textContent='เริ่มตอบแบบสอบถาม';info.classList.add('hidden')}
   if(typeof syncScrollHint==='function')syncScrollHint();
 }
@@ -730,7 +737,8 @@ async function submit(){
   const miss=DEMO.filter(q=>!document.querySelector(`input[name=${q.k}]:checked`));
   document.querySelectorAll('#demo .q').forEach(q=>q.classList.remove('err'));
   if(miss.length){miss.forEach(q=>$('#q_'+q.k).classList.add('err'));$('#q_'+miss[0].k).scrollIntoView({block:'center'});toast('กรุณาตอบข้อมูลสถานภาพให้ครบทุกข้อ');return}
-  if(settings.acceptResponses===false){toast('ขณะนี้ปิดรับคำตอบแล้ว');return}
+  try{const d=await db.collection('settings').doc('app').get();if(d.exists)settings={...settings,...d.data()}}catch(e){console.warn('settings',e)}
+  if(settings.acceptResponses===false){applyClosed();toast(settings.closedNote||DEFAULT_CLOSED);return}
   const val=n=>document.querySelector(`input[name=${n}]:checked`).value;
   const data={createdAt:firebase.firestore.FieldValue.serverTimestamp(),
     position:val('position'),gender:val('gender'),age:val('age'),education:val('education'),experience:val('experience'),schoolSize:val('schoolSize'),
@@ -1004,13 +1012,16 @@ function renderPane(){
     P.innerHTML=`<div class="card"><p class="mut">รายชื่อที่ผู้ตอบกรอกหลังส่งแบบสอบถาม (เก็บแยกจากคำตอบ) · ${WHO.length} รายการ</p><div class="tbl"><table><tr><th>#</th><th>เวลา</th><th>ชื่อ – สกุล</th><th>โรงเรียน</th><th></th></tr>
       ${WHO.map((r,i)=>`<tr><td>${WHO.length-i}</td><td>${fmt(r.createdAt)}</td><td>${esc(r.name)}</td><td>${esc(r.school)}</td><td><button class="btn sm danger" data-del="respondents:${r.id}">ลบ</button></td></tr>`).join('')}</table></div></div>`;
   }else{
+    const closed=settings.acceptResponses===false;
     P.innerHTML=`<div class="card"><h2>ตั้งค่า</h2>
+      <div class="sw closesw ${closed?'on':''}"><div><b>ปิดรับคำตอบ</b><div class="mut" id="closeInfo">${closed?`ปิดรับอยู่${settings.closedAt?' ตั้งแต่ '+new Date(Number(settings.closedAt)).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}):''} · ผู้เข้าลิงก์จะเห็นข้อความปิดรับ และส่งคำตอบไม่ได้ (ปิดสวิตช์เพื่อเปิดรับอีกครั้ง)`:'ตอนนี้เปิดรับคำตอบอยู่ · เปิดสวิตช์เมื่อเก็บข้อมูลครบแล้ว มีผลทันทีไม่ต้องกดบันทึก'}</div></div><label class="tg"><input type="checkbox" id="stClose" ${closed?'checked':''}><i></i></label></div>
+      <div class="sw" style="display:block"><b>ข้อความที่แสดงเมื่อปิดรับคำตอบ</b>
+        <textarea class="f" id="stClosedNote" rows="2" style="margin-top:6px">${esc(settings.closedNote||DEFAULT_CLOSED)}</textarea></div>
       <div class="sw"><div><b>ขอชื่อ–สกุลและโรงเรียนหลังส่งแบบสอบถาม</b><div class="mut">แสดงช่องกรอกในหน้าขอบคุณ (ใช้ตรวจสอบและติดตามผู้ตอบ)</div></div><label class="tg"><input type="checkbox" id="stId" ${settings.askIdentity!==false?'checked':''}><i></i></label></div>
       <div class="sw" style="display:block"><b>ข้อความอธิบายในหน้ากรอกชื่อ–สกุลและโรงเรียน</b><div class="mut">แสดงเหนือช่องกรอกหลังผู้ตอบส่งแบบสอบถาม (เว้นว่างไว้ = ไม่แสดงข้อความ)</div>
         <textarea class="f" id="stNote" rows="3">${esc(settings.identityNote??DEFAULT_NOTE)}</textarea>
         <div style="text-align:right;margin-top:4px"><button class="btn sm sec" type="button" id="btnNoteDef">ใช้ข้อความค่าเริ่มต้น</button></div></div>
       <div class="sw"><div><b>จัดเก็บข้อมูล Try out</b><div class="mut" id="tryInfo">${settings.tryoutArchived&&settings.tryoutCutoff?`กำลังซ่อนข้อมูลที่บันทึกถึง ${new Date(Number(settings.tryoutCutoff)).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})} · คำตอบ ${RES_ALL.length-RES.length} ชุด · รายชื่อ ${WHO_ALL.length-WHO.length} รายการ (ข้อมูลยังอยู่ในฐานข้อมูล ยกเลิกติ๊กเพื่อแสดงกลับ)`:`ติ๊กเพื่อซ่อนข้อมูล Try out ทั้งหมด (ที่บันทึกก่อนเวลาที่ติ๊ก) ออกจากข้อมูลฉบับจริง ทั้งสรุป แดชบอร์ด คำตอบ รายชื่อ และไฟล์ส่งออก · ตอนนี้มีคำตอบ ${RES_ALL.length} ชุด`}</div></div><label class="tg"><input type="checkbox" id="stTry" ${settings.tryoutArchived?'checked':''}><i></i></label></div>
-      <div class="sw"><div><b>เปิดรับคำตอบ</b><div class="mut">ปิดเมื่อเก็บข้อมูลครบแล้ว ผู้เข้าลิงก์จะเห็นข้อความปิดรับ</div></div><label class="tg"><input type="checkbox" id="stOpen" ${settings.acceptResponses!==false?'checked':''}><i></i></label></div>
       <div class="sw"><div><b>แจ้งเตือนเข้าอีเมลเมื่อมีคำตอบใหม่</b><div class="mut">ส่งเข้า nonthaphathr@gmail.com ทันที และสลับเป็นสรุปรายวันเมื่อใกล้ชนโควต้า</div></div><label class="tg"><input type="checkbox" id="stNotify" ${settings.notifyEnabled!==false?'checked':''}><i></i></label></div>
       <div class="sw" style="display:block"><b>Google Apps Script Web App URL</b><div class="mut">นำโค้ดจาก <code>apps-script/Code.gs</code> ไป Deploy แล้ววางลิงก์ <code>https://script.google.com/macros/s/.../exec</code></div>
         <input type="url" id="stNotifyUrl" style="margin-top:6px" value="${esc(settings.notifyUrl||DEFAULT_NOTIFY_URL)}" placeholder="https://script.google.com/macros/s/.../exec">
@@ -1024,6 +1035,13 @@ function renderPane(){
       <div class="center" style="margin-top:14px"><button class="btn" id="btnSaveSet">บันทึกการตั้งค่า</button></div></div>
       <div class="card" id="scanCard"></div>`;
     $('#btnNoteDef').onclick=()=>{$('#stNote').value=DEFAULT_NOTE};
+    $('#stClose').onchange=async e=>{
+      const close=e.target.checked;
+      if(!confirm(close?'ปิดรับคำตอบตอนนี้เลยหรือไม่?\nผู้ที่เปิดลิงก์จะเห็นข้อความปิดรับ และผู้ที่ทำค้างอยู่จะส่งคำตอบไม่ได้ (ข้อมูลที่ส่งแล้วไม่หายไป)':'เปิดรับคำตอบอีกครั้งหรือไม่?')){e.target.checked=!close;return}
+      const v=close?{acceptResponses:false,closedAt:Date.now(),closedNote:$('#stClosedNote').value.trim()}:{acceptResponses:true};
+      try{await db.collection('settings').doc('app').set(v,{merge:true});settings={...settings,...v};applyClosed();renderPane();toast(close?'ปิดรับคำตอบแล้ว':'เปิดรับคำตอบแล้ว')}
+      catch(err){e.target.checked=!close;toast('บันทึกไม่สำเร็จ: '+err.message)}
+    };
     $('#stTry').onchange=async e=>{
       const on=e.target.checked;
       const msg=on?`ซ่อนข้อมูล Try out ทั้งหมดที่บันทึกจนถึงตอนนี้ (คำตอบ ${RES_ALL.length} ชุด, รายชื่อ ${WHO_ALL.length} รายการ) ออกจากข้อมูลฉบับจริง?\nระบบจะปิดการถามชื่อ–สกุลอัตโนมัติ เหลือถามเฉพาะโรงเรียนหลังส่ง\nข้อมูลไม่ถูกลบ ยกเลิกติ๊กภายหลังเพื่อแสดงกลับได้`:'แสดงข้อมูล Try out กลับมารวมกับข้อมูลฉบับจริง?';
@@ -1050,8 +1068,8 @@ function renderPane(){
       const notifyUrl=$('#stNotifyUrl').value.trim();
       if(notifyUrl&&!/^https:\/\//i.test(notifyUrl)){toast('URL ต้องขึ้นต้นด้วย https://');return}
       const notifyQuotaReserve=Math.max(2,Math.min(90,Math.round(Number($('#stQuotaReserve').value)||15)));
-      const v={askIdentity:$('#stId').checked,acceptResponses:$('#stOpen').checked,identityNote:$('#stNote').value.trim(),notifyEnabled:$('#stNotify').checked,notifyUrl,notifyQuotaReserve};
-      try{await db.collection('settings').doc('app').set(v,{merge:true});settings={...settings,...v};applyNote();toast('บันทึกการตั้งค่าแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}};
+      const v={askIdentity:$('#stId').checked,closedNote:$('#stClosedNote').value.trim(),identityNote:$('#stNote').value.trim(),notifyEnabled:$('#stNotify').checked,notifyUrl,notifyQuotaReserve};
+      try{await db.collection('settings').doc('app').set(v,{merge:true});settings={...settings,...v};applyNote();applyClosed();toast('บันทึกการตั้งค่าแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}};
     bindScan();
   }
 }
