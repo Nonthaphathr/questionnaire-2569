@@ -223,6 +223,9 @@ body{background-color:#d8d1c2;background-image:radial-gradient(1200px 700px at 5
 #app .legend b{color:var(--ink)}
 #app .item{border-top:1px dashed #d4cdbc}
 #app .item .n{border-radius:3px;background:transparent;border:1.5px solid #8b8473;color:var(--ink);width:32px;height:30px}
+#btnSubmit.ready{animation:btnReady 1s ease-in-out 4}
+@keyframes btnReady{0%,100%{box-shadow:0 2px 0 #0d1d3d,0 0 0 0 rgba(29,78,216,.55)}50%{box-shadow:0 2px 0 #0d1d3d,0 0 0 12px rgba(29,78,216,0)}}
+@media (prefers-reduced-motion:reduce){#btnSubmit.ready{animation:none}}
 #app .item.err{background:#fef2f2;border-radius:6px;outline:2px solid #f3b4b4;outline-offset:4px}
 #app .item.err .n{border-color:#c0392b;color:#c0392b}
 #app .item.touched .n{background:var(--pri);border-color:var(--pri);color:#fff}
@@ -622,7 +625,12 @@ function progress(){
 function init(){
   buildDemo(); buildItems('#items2',EI,'ei'); buildItems('#items3',TW,'tw');
   $('#leg2').innerHTML=$('#leg3').innerHTML=legendHtml();
+  // ใช้แป้นลูกศรเลือกคำตอบอยู่ ไม่ต้องเด้งหนี
+  let byKey=false;
+  document.addEventListener('keydown',()=>{byKey=true},true);document.addEventListener('pointerdown',()=>{byKey=false},true);
   document.addEventListener('change',e=>{
+    const wasErr=e.target.closest&&e.target.closest('#vForm .err');
+    if(wasErr&&(!byKey||e.target.id==='preSch'))setTimeout(()=>nextMissing(wasErr),380);
     if(e.target.matches('.scale input')){const it=e.target.closest('.item');it.classList.add('touched');it.classList.remove('err')}
     if(e.target.matches('#demo input')) e.target.closest('.q').classList.remove('err');
     if(e.target.id==='preSch') $('#q_sch').classList.remove('err');
@@ -733,6 +741,19 @@ function refreshThanks(){if(stage==='thanks')showThanksCards((RESUME&&RESUME.rol
 
 /* ====== ส่งคำตอบ ====== */
 let sending=false;
+/* หลังกดส่งแล้วพบข้อที่ขาด: ตอบข้อหนึ่งเสร็จ เลื่อนไปข้อที่เหลือถัดไป ครบแล้วพาไปปุ่มส่ง */
+function nextMissing(from){
+  if(stage!=='form'||sending)return;
+  const left=[...document.querySelectorAll('#vForm .err')],behavior=REDUCED?'auto':'smooth';
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  if(left.length){
+    const n=left.find(e=>from.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)||left[0];
+    n.scrollIntoView({block:'center',behavior});toast(`เหลืออีก ${left.length} ข้อ`,1800);return;
+  }
+  window.scrollTo({top:document.documentElement.scrollHeight,behavior});
+  const b=$('#btnSubmit');b.classList.remove('ready');void b.offsetWidth;b.classList.add('ready');b.focus({preventScroll:true});
+  toast('ตอบครบทุกข้อแล้ว กด "ส่งแบบสอบถาม" ได้เลย',4000);
+}
 async function submit(){
   if(sending) return;
   // ตรวจข้อที่ยังไม่ได้ตอบทุกตอน: ทำกรอบแดงทุกข้อ แจ้งเลขข้อ แล้วเลื่อนไปข้อแรก
