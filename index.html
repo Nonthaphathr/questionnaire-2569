@@ -339,6 +339,9 @@ body{background-color:#d8d1c2;background-image:radial-gradient(1200px 700px at 5
       <h2>ตอนที่ 1 ข้อมูลสถานภาพของผู้ตอบแบบสอบถาม</h2>
       <p class="mut">โปรดเลือกข้อความที่ตรงกับสถานภาพของท่าน</p>
       <div id="demo"></div>
+      <div class="q hidden" id="q_sch"><div class="lab">โรงเรียนของท่าน <b>*</b></div>
+        <select class="f" id="preSch"><option value="">— เลือกโรงเรียน —</option></select>
+        <div class="note">ใช้เพื่อให้ผู้วิจัยทราบว่าโรงเรียนใดตอบแบบสอบถามแล้วเท่านั้น <b>ไม่ต้องระบุชื่อ</b> ระบบเก็บชื่อโรงเรียนแยกจากคำตอบ ไม่สามารถโยงกลับไปหาคำตอบรายบุคคลได้</div></div>
       <div class="pageft">หน้า 2</div>
     </div>
 
@@ -584,7 +587,7 @@ let settings = {askIdentity:true, acceptResponses:true, identityNote:DEFAULT_NOT
 function applyNote(){const n=settings.identityNote??DEFAULT_NOTE;$('#idNote').textContent=n;$('#idNote').classList.toggle('hidden',!String(n).trim())}
 async function loadSettings(){
   try{const d=await db.collection('settings').doc('app').get(); if(d.exists) settings={...settings,...d.data()};}catch(e){console.warn('settings',e)}
-  applyNote();
+  applyNote();syncSchoolQ();
   $('#closedMsg').classList.toggle('hidden',settings.acceptResponses!==false);
   $('#btnStart').classList.toggle('hidden',settings.acceptResponses===false);
   updateStart();
@@ -624,6 +627,7 @@ function init(){
   document.addEventListener('change',e=>{
     if(e.target.matches('.scale input')) e.target.closest('.item').classList.add('touched');
     if(e.target.matches('#demo input')) e.target.closest('.q').classList.remove('err');
+    if(e.target.id==='preSch') $('#q_sch').classList.remove('err');
     if($('#vForm').classList.contains('hidden')===false) progress();
     queueSave();
   });
@@ -635,6 +639,7 @@ function init(){
   $('#lnkRestart').onclick=()=>{if(!confirm('ล้างคำตอบที่ทำค้างไว้ แล้วเริ่มทำใหม่?'))return;clearDraft();location.reload()};
   $('#btnHomeForm').onclick=()=>{flushSave();flipBack('vIntro',updateStart)};
   $('#btnSch').onclick=saveSchool;
+  $('#preSch').innerHTML+=SCHOOLS.map(x=>`<option value="${x[0]}">โรงเรียน${esc(x[3])} (อ.${esc(x[2])})</option>`).join('');
   $('#schSel').innerHTML+=SCHOOLS.map(x=>`<option value="${x[0]}">โรงเรียน${esc(x[3])} (อ.${esc(x[2])})</option>`).join('');
   if(SCHOOL){$('#schoolName').textContent=schName(SCHOOL);$('#schoolStamp').classList.remove('hidden');$('#schoolAnon').classList.remove('hidden')}
   $('#btnHomeThanks').onclick=()=>{if(!$('#idCard').classList.contains('hidden')&&!confirm('ยังไม่ได้บันทึกชื่อ–สกุลและโรงเรียน ต้องการกลับหน้าหลักเลยหรือไม่?'))return;if(!$('#schCard').classList.contains('hidden')&&!confirm('ยังไม่ได้ระบุโรงเรียน ต้องการกลับหน้าหลักเลยหรือไม่?'))return;clearDraft();location.reload()};
@@ -660,7 +665,7 @@ function clearDraft(){clearTimeout(saveT);writeDraft(null)}
 function snapshot(){
   const demo={};DEMO.forEach(q=>{const c=document.querySelector(`input[name=${q.k}]:checked`);if(c)demo[q.k]=c.value});
   const v=n=>{const c=document.querySelector(`input[name=${n}]:checked`);return c?+c.value:5};
-  return {v:1,stage:'form',demo,ei:Array.from({length:25},(_,i)=>v('ei'+(i+1))),tw:Array.from({length:25},(_,i)=>v('tw'+(i+1))),touched:[...document.querySelectorAll('.item.touched')].map(e=>e.id),y:Math.round(scrollY),t:Date.now()};
+  return {v:1,stage:'form',demo,sch:$('#preSch').value,ei:Array.from({length:25},(_,i)=>v('ei'+(i+1))),tw:Array.from({length:25},(_,i)=>v('tw'+(i+1))),touched:[...document.querySelectorAll('.item.touched')].map(e=>e.id),y:Math.round(scrollY),t:Date.now()};
 }
 function flushSave(){
   clearTimeout(saveT);saveT=null;
@@ -675,6 +680,7 @@ function restoreDraft(){
   RESUME=d;
   if(d.stage==='form'){
     DEMO.forEach(q=>{if(d.demo&&d.demo[q.k])setRadio(q.k,d.demo[q.k])});
+    if(d.sch)$('#preSch').value=d.sch;
     d.ei.forEach((x,i)=>setRadio('ei'+(i+1),x));d.tw.forEach((x,i)=>setRadio('tw'+(i+1),x));
     (d.touched||[]).forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('touched')});
   }else if(d.stage==='thanks'){
@@ -716,11 +722,14 @@ function showThanksCards(role){
   $('#okStamp').classList.remove('slam');void $('#okStamp').offsetWidth;$('#okStamp').classList.add('slam');
   const askId=askName();
   $('#idCard').classList.toggle('hidden',!askId);
-  $('#schCard').classList.toggle('hidden',askId||!!SCHOOL||settings.askSchool===false);
+  $('#schCard').classList.toggle('hidden',askId||!!SCHOOL||settings.askSchool===false||!(RESUME&&RESUME.stage==='thanks'));
   $('#schCard').dataset.role=role||'';
 }
 /* ถามชื่อ–สกุลเฉพาะช่วง Try out: เมื่อจัดเก็บข้อมูล Try out แล้ว ปิดการถามชื่ออัตโนมัติ เหลือถามเฉพาะโรงเรียน */
 function askName(){return settings.askIdentity!==false&&settings.tryoutArchived!==true}
+/* ลิงก์กลาง (ไม่มี ?s) และไม่ได้ถามชื่อ: บังคับเลือกโรงเรียนในตอนที่ 1 ก่อนส่ง */
+function needSchool(){return !SCHOOL&&!askName()&&settings.askSchool!==false}
+function syncSchoolQ(){$('#q_sch').classList.toggle('hidden',!needSchool())}
 function refreshThanks(){if(stage==='thanks')showThanksCards((RESUME&&RESUME.role)||'')}
 
 /* ====== ส่งคำตอบ ====== */
@@ -730,6 +739,9 @@ async function submit(){
   const miss=DEMO.filter(q=>!document.querySelector(`input[name=${q.k}]:checked`));
   document.querySelectorAll('#demo .q').forEach(q=>q.classList.remove('err'));
   if(miss.length){miss.forEach(q=>$('#q_'+q.k).classList.add('err'));$('#q_'+miss[0].k).scrollIntoView({block:'center'});toast('กรุณาตอบข้อมูลสถานภาพให้ครบทุกข้อ');return}
+  syncSchoolQ();$('#q_sch').classList.remove('err');
+  const preSch=needSchool()?$('#preSch').value:'';
+  if(needSchool()&&!preSch){$('#q_sch').classList.add('err');$('#q_sch').scrollIntoView({block:'center'});toast('กรุณาเลือกโรงเรียนของท่าน');return}
   if(settings.acceptResponses===false){toast('ขณะนี้ปิดรับคำตอบแล้ว');return}
   const val=n=>document.querySelector(`input[name=${n}]:checked`).value;
   const data={createdAt:firebase.firestore.FieldValue.serverTimestamp(),
@@ -743,13 +755,13 @@ async function submit(){
     const docRef=await db.collection('responses').add(data);
     notifyResponse(docRef.id,data);
     const role=data.position==='ผู้บริหาร'?'ผู้บริหาร':'ครู';
-    if(SCHOOL)checkin(SCHOOL,role);
+    if(SCHOOL)checkin(SCHOOL,role);else if(preSch)checkin(preSch,role);
     clearDraft();
     await sleep(Math.max(0,700-(Date.now()-t0)));
     box.innerHTML='<svg class="okc" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="rg" cx="32" cy="32" r="28" transform="rotate(-90 32 32)"/><path d="M20 33 L29 42 L45 24"/></svg><b>ส่งเรียบร้อยแล้ว</b>';
     await sleep(1150);
     fx.classList.remove('on');
-    const pending=askName()||(!SCHOOL&&settings.askSchool!==false);
+    const pending=askName()||(!SCHOOL&&!preSch&&settings.askSchool!==false);
     if(pending)writeDraft({v:1,stage:'thanks',role,t:Date.now()});
     RESUME=pending?readDraft():null;
     $('#btnSubmit').disabled=false;$('#btnSubmit').textContent='ส่งแบบสอบถาม';
